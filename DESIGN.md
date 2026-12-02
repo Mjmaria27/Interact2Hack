@@ -67,7 +67,7 @@ La Dirección C aporta la experiencia del estudiante en el celular: filas de pas
 
 ### 2.3 Relación con Critique y Audit
 
-Los informes Critique (12/20) y Audit (11/20) se generaron sobre la exploración estática `docs/diseno/style-tiles.html`. Sus recomendaciones fueron revisadas por el equipo y registradas en `docs/diseno/decisiones-impeccable.md`. Las 16 aceptadas y las 7 con ajustes informan este documento; las 2 rechazadas (falsos positivos del detector) no cambian la identidad visual oficial.
+Los informes Critique (12/20) y Audit (11/20) se generaron sobre la exploración estática `docs/diseno/style-tiles.html`. Sus recomendaciones fueron revisadas por el equipo y registradas en `docs/diseno/criticas/decisiones-impeccable.md`. Las 16 aceptadas y las 7 con ajustes informan este documento; las 2 rechazadas (falsos positivos del detector) no cambian la identidad visual oficial.
 
 **Cambios más importantes respecto a las style tiles:**
 - La vista principal del tablero pasa a una cuadrícula de tarjetas resumidas agrupadas por estado, en lugar de mostrar el detalle de una sola tarea (CR-01).
@@ -844,7 +844,7 @@ Fotografía y su degradado, fundidos, cita sobre foto, círculos de cifra, líne
 | `docs/diseno/style-tiles.html` | Exploración visual estática (Avance 2). No modificar. |
 | `docs/diseno/Interact2Hack-Brandboard.html` | Brand board oficial «Señal Neón» v1.0. No modificar. |
 | `docs/diseno/brand-board.html` | Brand board del sistema definido en este documento (maqueta autocontenida). |
-| `docs/diseno/critique.md` | Informe Critique de Impeccable (12/20, degradado). |
-| `docs/diseno/audit.md` | Informe Audit de Impeccable (11/20, completo). |
-| `docs/diseno/decisiones-impeccable.md` | Decisiones del equipo sobre los 25 ítems de Critique y Audit. |
+| `docs/diseno/criticas/critique.md` | Informe Critique de Impeccable (12/20, degradado). |
+| `docs/diseno/criticas/audit.md` | Informe Audit de Impeccable (11/20, completo). |
+| `docs/diseno/criticas/decisiones-impeccable.md` | Decisiones del equipo sobre los 25 ítems de Critique y Audit. |
 | `docs/prd/PRD.md` | PRD v0.3. Fuente de verdad funcional. |
