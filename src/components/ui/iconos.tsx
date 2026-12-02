@@ -74,3 +74,8 @@ export const IconoOjoCerrado = () => (
     <path d="M4 20L20 4" />
   </Icono>
 );
+export const IconoChevron = () => (
+  <Icono>
+    <path d="M6 9l6 6 6-6" />
+  </Icono>
+);
