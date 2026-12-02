@@ -1,8 +1,8 @@
-export default function Home() {
-  return (
-    <main>
-      <h1>Interact2Hack Staff</h1>
-      <p>Plataforma de coordinación del staff. Base técnica en construcción.</p>
-    </main>
-  );
+import { redirect } from "next/navigation";
+import { obtenerPerfilActual } from "@/server/auth";
+import { rutaInicial } from "@/domain/permisos";
+
+export default async function Home() {
+  const perfil = await obtenerPerfilActual();
+  redirect(perfil ? rutaInicial(perfil.rol) : "/login");
 }
