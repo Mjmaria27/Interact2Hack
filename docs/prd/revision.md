@@ -424,3 +424,18 @@ Se corregirán en un paso posterior, con autorización del equipo:
   - faltan S-34 y S-35 en las validaciones (§5.4);
   - el Anexo B no incluye los supuestos nuevos;
   - el encabezado todavía cita «PRD v0.2».
+
+## Revisión del PRD v0.4 — Avance 3
+
+**Feedback del profesor:** el PRD tenía las nueve secciones, 47 reglas y trazabilidad completa, pero su extensión (unas 10 000 palabras y más de 100 marcas [SUPUESTO]) dificultaba encontrar lo esencial. Pidió consolidar supuestos repetidos y dejar cada regla en una línea verificable.
+
+**Cambios en el PRD v0.4** (editorial; no agrega requisitos ni decisiones del cliente):
+- Extensión: 10 036 → 7 297 palabras (−27 %). Se priorizó la fidelidad funcional sobre la meta del 40–60 %.
+- Marcas [SUPUESTO]: 109 → 0, sustituidas por referencias S-xx y una convención de provisionalidad (S-16a, excepción confirmada por [DESC]).
+- Reglas en una línea normativa; la definición auxiliar D1 (actividad registrada) se define una sola vez y R17 y R43 la referencian.
+- Los supuestos que repetían reglas remiten a la regla que los define.
+- Se conservan 48 entradas de reglas, 36 supuestos, 24 puntos abiertos, 48 filas de trazabilidad y todos los identificadores P-, AC- y T-.
+
+**Estado vigente:** el PRD vigente es la v0.4. Los puntos abiertos A-01 a A-24 conservan su contenido y prioridad; ninguno se cierra con esta revisión. `docs/diseno/sistema-de-diseno.md` es un borrador histórico sustituido por `DESIGN.md`.
+
+**Alcance de las verificaciones:** las comprobaciones fueron documentales (recuentos de identificadores, referencias cruzadas y lectura comparada con v0.3). No son pruebas funcionales: la plataforma aún no se ha implementado ni probado. Los registros de revisiones anteriores se conservan sin cambios.
