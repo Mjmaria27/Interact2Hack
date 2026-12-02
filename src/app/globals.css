@@ -15,11 +15,10 @@ body {
   margin: 0;
   padding: 0;
   min-width: 0;
-  overflow-x: hidden;
   background: var(--i2h-black);
   color: var(--i2h-white);
   font-family: var(--i2h-body);
-  font-size: 16px;
+  font-size: 1rem;
   font-weight: 400;
   line-height: 1.6;
 }
@@ -40,29 +39,29 @@ h3 {
   color: var(--i2h-white);
 }
 h1 {
-  font-size: 44px;
+  font-size: min(2.75rem, 57.2px); /* Big Shoulders: escala con el texto, máx. 1,3× [BB] */
   line-height: 0.92;
 }
 h2 {
-  font-size: 32px;
+  font-size: min(2rem, 41.6px); /* Big Shoulders: escala con el texto, máx. 1,3× [BB] */
   line-height: 0.95;
 }
 h3 {
-  font-size: 24px;
+  font-size: min(1.5rem, 31.2px); /* Big Shoulders: escala con el texto, máx. 1,3× [BB] */
   line-height: 0.95;
 }
 @media (min-width: 768px) {
   body {
-    font-size: 17px;
+    font-size: 1.0625rem;
   }
   h1 {
-    font-size: 72px;
+    font-size: min(4.5rem, 93.6px); /* Big Shoulders: escala con el texto, máx. 1,3× [BB] */
   }
   h2 {
-    font-size: 48px;
+    font-size: min(3rem, 62.4px); /* Big Shoulders: escala con el texto, máx. 1,3× [BB] */
   }
   h3 {
-    font-size: 32px;
+    font-size: min(2rem, 41.6px); /* Big Shoulders: escala con el texto, máx. 1,3× [BB] */
   }
 }
 

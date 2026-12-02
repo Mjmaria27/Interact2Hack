@@ -14,8 +14,16 @@ export type PasoChecklist = {
   bloqueado?: boolean;
 };
 
+/**
+ * Texto de autoría de un paso. No inventa autores: un paso marcado sin autor informado dice solo «Marcado»;
+ * «Sin marcar» se reserva para los pasos no marcados. La hora solo aparece si hay autor y S-20 se confirma.
+ */
 const autoria = (p: PasoChecklist) =>
-  p.marcado && p.marcadoPor ? `Marcado por ${p.marcadoPor}${p.hora ? ` · ${p.hora}` : ""}` : null;
+  p.marcado
+    ? p.marcadoPor
+      ? `Marcado por ${p.marcadoPor}${p.hora ? ` · ${p.hora}` : ""}`
+      : "Marcado"
+    : null;
 
 /**
  * Checklist interactivo del estudiante (DESIGN.md §5.2). Presentacional: guardar y confirmar los cambios
@@ -51,7 +59,7 @@ export function ChecklistEstudiante({
               <span className="i2h-paso__texto">
                 {esSiguiente && <span className="i2h-paso__siguiente">Siguiente</span>}
                 <span>{p.texto}</span>
-                {autoria(p) && <span className="i2h-paso__autoria">{autoria(p)}</span>}
+                {p.marcadoPor && <span className="i2h-paso__autoria">{autoria(p)}</span>}
               </span>
             </label>
           </li>

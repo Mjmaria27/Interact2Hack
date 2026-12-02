@@ -13,6 +13,8 @@ const PASOS: PasoChecklist[] = [
   { id: "3", texto: "Colocar los carteles de bienvenida en la entrada del edificio Galileo", marcado: false },
 ];
 
+const PASOS_LECTURA: PasoChecklist[] = [...PASOS, { id: "4", texto: "Paso marcado sin autor informado", marcado: true }];
+
 /** Datos de ejemplo solo para verificar visualmente los componentes; no son datos reales. */
 export function TareaDemo() {
   const [pasos, setPasos] = useState(PASOS);
@@ -40,7 +42,7 @@ export function TareaDemo() {
         }
       />
       <p className="i2h-meta">Versión del administrador (solo lectura):</p>
-      <ChecklistLectura pasos={PASOS} />
+      <ChecklistLectura pasos={PASOS_LECTURA} />
 
       <div className="i2h-acciones">
         <Boton variante="secundario">Guardar avance</Boton>
