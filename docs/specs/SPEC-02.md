@@ -1,0 +1,42 @@
+# SPEC-02 · Configurar hook de revisión
+
+**Issue:** #8 · **Rama:** `chore/spec-02-review-hook`
+
+## Requisito académico (literal)
+Única indicación disponible del profesor para el Avance 3: «Construida con specs desde el tablero, revisada por el hook y con PR». No hay documentación académica adicional, por lo que el tipo de hook y lo que revisa **no están especificados**.
+
+## Interpretación técnica adoptada [decisión del equipo, no requisito del profesor]
+«El hook» se interpreta como un **hook de Claude Code** (evento `Stop`) que revisa el trabajo del agente antes de darlo por terminado. No es un Git hook ni un workflow de GitHub Actions. Compatible con Claude Code 2.1.x (extensión de VS Code 2.1.332 instalada).
+
+## Objetivo
+Que el agente no pueda terminar una tarea que deje errores de lint o de tipos en el código.
+
+## Funcionamiento
+- **Configuración:** `.claude/settings.json` registra el hook `Stop`; `.claude/hooks/review.mjs` (Node, sin dependencias) lo ejecuta.
+- **Cuándo se ejecuta:** cada vez que el agente intenta finalizar su respuesta.
+- **Qué decide:** consulta `git status`. Si solo hay cambios en `docs/`, `.claude/`, archivos `.md` u otros no relevantes, termina de inmediato sin revisar. Son relevantes: `src/`, `public/`, `*.ts`, `*.tsx`, `*.js`, `*.mjs`, `*.css`, `package.json`, `package-lock.json`, `tsconfig*` y las configuraciones de Next.js y ESLint.
+- **Qué revisa:** `npm run lint` y `npm run typecheck`. No ejecuta `build`.
+- **Resultado:** si ambos pasan, permite finalizar (exit 0). Si alguno falla, bloquea (exit 2) y devuelve el error al agente para que lo corrija.
+- **Sin repeticiones ni bucles:** si el agente ya continuó tras un bloqueo (`stop_hook_active`), no vuelve a bloquear. Tras una revisión correcta guarda una huella de los archivos relevantes en `.claude/hooks/.last-pass` (ignorado por Git) y no repite la revisión mientras no cambien.
+
+## Criterios de aceptación
+1. Con solo cambios documentales o de configuración, el hook permite finalizar sin ejecutar lint ni typecheck.
+2. Con un error de lint o de tipos en código relevante, el hook bloquea y muestra el error.
+3. Con el código corregido, el hook permite finalizar.
+4. Una segunda finalización sin cambios no repite la revisión.
+5. Con `stop_hook_active`, el hook no bloquea de nuevo (sin bucles).
+6. No se instalan dependencias; no se modifican PRD, DESIGN.md, brand board ni informes de diseño.
+
+## Verificación realizada
+Casos controlados ejecutando el script con la entrada del hook: solo configuración (exit 0); `stop_hook_active` (exit 0); archivo con `var` y tipo incorrecto (exit 2, con salida de lint y typecheck); archivo corregido (exit 0, huella guardada); repetición sin cambios (exit 0, sin volver a ejecutar). Se verificó el script, no su disparo dentro de una sesión de Claude Code.
+
+## Limitaciones
+- **Solo automático y local:** actúa cuando el trabajo lo hace un agente de Claude Code con este repositorio abierto. No se ejecuta al editar a mano, ni en `git commit`, ni en GitHub.
+- **Solo lint y tipos:** no ejecuta `build`, pruebas (aún no existen) ni valida la lógica o los requisitos.
+- **No sustituye la revisión humana del PR**, que sigue siendo necesaria.
+- **No revisa el diseño:** la conformidad visual con `DESIGN.md` (reglas D-xx) es revisión visual y manual.
+- La huella ignora cambios en archivos no relevantes y un `npm install` que cambie versiones sin tocar `package-lock.json`.
+- Cada miembro del equipo puede desactivarlo con `.claude/settings.local.json`, que no se versiona.
+
+## Exclusiones
+Sistema de diseño (SPEC-03), autenticación y base de datos (SPEC-04), funcionalidades (SPEC-05 a SPEC-08), CI y publicación (SPEC-09).
