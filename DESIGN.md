@@ -92,6 +92,23 @@ El brand board «Señal Neón» fue proporcionado por el cliente a través del p
 
 **Lo que no cubre el brand board:** el brand board se creó para una landing, una app de participantes, redes sociales y slides. No define formularios, estados de tarea, colores de error ni componentes operativos. Este documento los cubre con [EQUIPO].
 
+
+**Relación entre DESIGN.md y brand-board.html**
+
+`DESIGN.md` es la fuente de verdad para las decisiones visuales y de interacción de Interact2Hack Staff. El archivo `docs/diseno/brand-board.html` es una representación de esas decisiones y no debe introducir componentes, estilos, comportamientos ni excepciones sin respaldo en este documento.
+
+La identidad visual oficial «Señal Neón» se conserva como referencia de marca [BB]. Los componentes operativos de la aplicación se rigen por las especificaciones de las secciones 4, 5 y 6 de este documento.
+
+Para mantener la coherencia:
+
+1. Toda decisión de interfaz debe estar definida primero en `DESIGN.md`.
+2. Las extensiones visuales propuestas por el equipo deben identificarse como [EQUIPO] y distinguirse de las reglas oficiales [BB].
+3. Las adaptaciones pendientes de aprobación deben conservar su identificación y referencia al punto abierto correspondiente.
+4. Si una representación del Brandboard contradice `DESIGN.md`, se debe revisar la diferencia, corregir primero la decisión documentada cuando corresponda y después actualizar el HTML.
+5. Los ejemplos visuales del Brandboard no constituyen por sí mismos nuevos requisitos funcionales ni aprobación del cliente.
+
+Esta regla aplica a las tarjetas, indicadores, estados, checklists, formularios, botones, alertas, navegación, progreso y pantallas de demostración.
+
 ### 3.2 Logotipo
 
 Usar únicamente el logotipo oficial del brand board (`docs/diseno/Interact2Hack-Brandboard.html`). **No se debe inventar ni presentar como oficial ninguna reconstrucción del logotipo.** Los archivos independientes (SVG o PNG) siguen pendientes de A-12 (CR-08, con ajuste).
@@ -560,6 +577,15 @@ Todo `margin`, `padding` y `gap` usa estos tokens o `0` (múltiplos de 4 px, AU-
 
 ---
 
+
+**Nota de implementación — Confirmar tarea.**
+
+El botón «Confirmar tarea» debe permanecer inactivo mientras existan pasos obligatorios sin completar. `aria-disabled="true"` comunica el estado de accesibilidad, pero no bloquea por sí mismo la activación del botón.
+
+En la aplicación funcional, el control debe impedir la confirmación cuando haya pasos pendientes, tanto en la interfaz como en la validación de la operación. El estado visual y el mensaje «Faltan N pasos para confirmar» deben mantenerse sincronizados.
+
+La maqueta `docs/diseno/brand-board.html` es una representación estática; no constituye una prueba del guardado ni de la confirmación funcional. Su comportamiento demostrativo debe ajustarse a esta especificación al regenerar el HTML.
+
 ### 5.6 Alertas
 
 **Propósito:** comunicar errores, avisos y resultados sin perder el contexto.
@@ -847,4 +873,4 @@ Fotografía y su degradado, fundidos, cita sobre foto, círculos de cifra, líne
 | `docs/diseno/criticas/critique.md` | Informe Critique de Impeccable (12/20, degradado). |
 | `docs/diseno/criticas/audit.md` | Informe Audit de Impeccable (11/20, completo). |
 | `docs/diseno/criticas/decisiones-impeccable.md` | Decisiones del equipo sobre los 25 ítems de Critique y Audit. |
-| `docs/prd/PRD.md` | PRD v0.3. Fuente de verdad funcional. |
+| `docs/prd/PRD.md` | PRD v0.4 (Avance 3). Fuente de verdad funcional. |
