@@ -4,6 +4,9 @@
 **Materia:** Desarrollo Web | **Fecha:** 11 de noviembre de 2026  
 **Integrantes:** María Paula Baca y Carlos Aluisa
 
+> **Nota de sincronización con el PRD v0.4 (Avance 3).** El PRD v0.4 sustituye las marcas «[SUPUESTO]» por referencias a los identificadores S-xx: toda referencia a un S-xx indica un supuesto provisional del equipo, no una aprobación del cliente (S-16a es la excepción, confirmada por [DESC]). Este documento no cambia: las preguntas, respuestas, AC-01, clasificaciones y registros históricos se conservan tal como se registraron, incluidas las menciones a «[SUPUESTO]», que equivalen a esas referencias.
+
+
 
 ## 2.1. Usuarios y perfiles
 
