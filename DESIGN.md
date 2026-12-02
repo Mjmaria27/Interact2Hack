@@ -845,6 +845,6 @@ Fotografía y su degradado, fundidos, cita sobre foto, círculos de cifra, líne
 | `docs/diseno/Interact2Hack-Brandboard.html` | Brand board oficial «Señal Neón» v1.0. No modificar. |
 | `docs/diseno/brand-board.html` | Brand board del sistema definido en este documento (maqueta autocontenida). |
 | `docs/diseno/criticas/critique.md` | Informe Critique de Impeccable (12/20, degradado). |
-| `docs/diseno/audit.md` | Informe Audit de Impeccable (11/20, completo). |
+| `docs/diseno/criticas/audit.md` | Informe Audit de Impeccable (11/20, completo). |
 | `docs/diseno/criticas/decisiones-impeccable.md` | Decisiones del equipo sobre los 25 ítems de Critique y Audit. |
 | `docs/prd/PRD.md` | PRD v0.3. Fuente de verdad funcional. |
