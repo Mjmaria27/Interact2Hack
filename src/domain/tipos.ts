@@ -59,3 +59,7 @@ export type CrearTareaArgs = {
 };
 
 export const esAdmin = (rol: Rol) => rol === "super_admin" || rol === "administrador";
+
+/** Los cinco estados de tarea del PRD (R31). La lógica que los calcula llega con SPEC-05 (R35). */
+export const ESTADOS_TAREA = ["vencida", "por_vencer", "en_ejecucion", "sin_asignar", "terminada"] as const;
+export type EstadoTarea = (typeof ESTADOS_TAREA)[number];

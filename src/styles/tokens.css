@@ -1,0 +1,57 @@
+/* Tokens de diseño de Interact2Hack Staff. Fuente de verdad: DESIGN.md §4.7.
+   No inventar valores fuera de este archivo. [BB] = brand board «Señal Neón»; [EQUIPO] = propuesta del equipo. */
+:root {
+  /* Marca [BB] */
+  --i2h-black: #050307;
+  --i2h-ink: #0b0612;
+  --i2h-purple: #a46cfb;
+  --i2h-purple-deep: #5b2bb5;
+  --i2h-lime: #5cf000;
+  --i2h-white: #ffffff;
+  --i2h-muted: rgba(255, 255, 255, 0.64);
+  --i2h-faint: rgba(255, 255, 255, 0.14);
+  --i2h-hair: rgba(255, 255, 255, 0.09);
+  --i2h-progress: linear-gradient(90deg, #a46cfb, #5cf000);
+
+  /* Semánticos [EQUIPO] */
+  --i2h-st-vencida: #ff6b6b;
+  --i2h-st-por-vencer: #ffc857;
+  --i2h-st-en-ejecucion: var(--i2h-lime);
+  --i2h-st-sin-asignar: var(--i2h-muted);
+  --i2h-st-terminada: var(--i2h-purple);
+  --i2h-fb-error: #ff6b6b;
+  --i2h-fb-exito: var(--i2h-lime);
+  --i2h-border-control: rgba(255, 255, 255, 0.38);
+  --i2h-disabled-text: rgba(255, 255, 255, 0.45);
+
+  /* Tipografía [BB]. Las variables --font-* las inyecta next/font en src/app/layout.tsx. */
+  --i2h-display: var(--font-big-shoulders), "Arial Narrow", sans-serif;
+  --i2h-body: var(--font-sora), "Segoe UI", sans-serif;
+
+  /* Espacio [BB] */
+  --i2h-space-1: 4px;
+  --i2h-space-2: 8px;
+  --i2h-space-3: 12px;
+  --i2h-space-4: 16px;
+  --i2h-space-5: 24px;
+  --i2h-space-6: 32px;
+  --i2h-space-7: 48px;
+  --i2h-space-8: 64px;
+  --i2h-space-9: 96px;
+  --i2h-space-10: 120px;
+
+  /* Forma [BB] */
+  --i2h-radius: 0;
+  --i2h-border: 2px solid var(--i2h-faint);
+  --i2h-shadow-float: 0 18px 60px rgba(0, 0, 0, 0.6);
+
+  /* Interacción [EQUIPO] */
+  --i2h-touch-min: 48px;
+  --i2h-row-min: 56px;
+  --i2h-focus-ring: 3px solid var(--i2h-lime);
+  --i2h-focus-offset: 2px;
+
+  /* Movimiento [BB] */
+  --i2h-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --i2h-dur-ui: 200ms;
+}

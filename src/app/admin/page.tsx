@@ -1,22 +1,28 @@
-import Link from "next/link";
 import { requerirRol } from "@/server/auth";
+import { BotonEnlace } from "@/components/ui/Boton";
+import { BotonEnvio } from "@/components/ui/BotonEnvio";
+import { Encabezado } from "@/components/ui/Encabezado";
 import { cerrarSesion } from "../login/actions";
 
-// Marcador provisional: el tablero del administrador es SPEC-05.
+// Marcador provisional: el tablero del administrador es SPEC-05 (sin botones primarios, D-10).
 export default async function AdminPage() {
   const perfil = await requerirRol("super_admin", "administrador");
   return (
-    <main>
-      <h1>Área de administración</h1>
-      <p>
-        Sesión de {perfil.nombre} ({perfil.rol}). El tablero llegará en SPEC-05.
-      </p>
-      <p>
-        <Link href="/cuenta">Mi cuenta</Link>
-      </p>
-      <form action={cerrarSesion}>
-        <button type="submit">Cerrar sesión</button>
-      </form>
-    </main>
+    <>
+      <Encabezado>
+        <BotonEnlace href="/cuenta">Mi cuenta</BotonEnlace>
+        <form action={cerrarSesion}>
+          <BotonEnvio variante="secundario" textoCargando="Cerrando sesión…">
+            Cerrar sesión
+          </BotonEnvio>
+        </form>
+      </Encabezado>
+      <main id="contenido" className="i2h-pagina">
+        <h1>Área de administración</h1>
+        <p>
+          Sesión de {perfil.nombre} ({perfil.rol}). El tablero llegará en SPEC-05.
+        </p>
+      </main>
+    </>
   );
 }

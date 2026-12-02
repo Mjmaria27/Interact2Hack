@@ -1,9 +1,108 @@
-html,
-body {
-  margin: 0;
-  padding: 0;
+/* Base global (DESIGN.md §4.4, §4.8, §6). Solo usa tokens de src/styles/tokens.css. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  border-radius: var(--i2h-radius);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
-  font-family: system-ui, sans-serif;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  overflow-x: hidden;
+  background: var(--i2h-black);
+  color: var(--i2h-white);
+  font-family: var(--i2h-body);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+/* Titulares: Big Shoulders siempre en mayúsculas y nunca bajo 24 px (D-22). */
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--i2h-display);
+  font-weight: 900;
+  text-transform: uppercase;
+  color: var(--i2h-white);
+}
+h1 {
+  font-size: 44px;
+  line-height: 0.92;
+}
+h2 {
+  font-size: 32px;
+  line-height: 0.95;
+}
+h3 {
+  font-size: 24px;
+  line-height: 0.95;
+}
+@media (min-width: 768px) {
+  body {
+    font-size: 17px;
+  }
+  h1 {
+    font-size: 72px;
+  }
+  h2 {
+    font-size: 48px;
+  }
+  h3 {
+    font-size: 32px;
+  }
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--i2h-white);
+}
+
+/* Foco visible: lima sobre fondos oscuros; nunca se elimina (D-07). */
+:focus-visible {
+  outline: var(--i2h-focus-ring);
+  outline-offset: var(--i2h-focus-offset);
+}
+
+/* Enlace de salto: primer elemento enfocable de cada página (DESIGN.md §5.8). */
+.i2h-saltar {
+  position: absolute;
+  left: var(--i2h-space-4);
+  top: 0;
+  z-index: 10;
+  padding: var(--i2h-space-3) var(--i2h-space-4);
+  background: var(--i2h-ink);
+  color: var(--i2h-white);
+  border: 2px solid var(--i2h-border-control);
+  font-weight: 600;
+  transform: translateY(-200%);
+}
+.i2h-saltar:focus {
+  transform: translateY(var(--i2h-space-2));
+}
+
+/* Movimiento: sin animación con prefers-reduced-motion (DESIGN.md §6.6). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
 }
