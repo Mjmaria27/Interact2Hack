@@ -242,7 +242,7 @@ Ninguna llega a P0 (bloqueante): es una exploración, no una aplicación.
 - **Relación:** brand board; sistema de diseño §1.3 y §3.3.
 - **Comando sugerido:** `/impeccable polish`.
 
-> **Nota posterior, no forma parte del informe original.** La auditoría (AU-04 en [`audit.md`](audit.md)) midió que el borde actual de 1 px de la casilla alcanza **5,83:1** frente a la tarjeta, por encima del 3:1 de WCAG 1.4.11. El equipo aceptó CR-10 con ajustes: se acepta mejorar el grosor y la coherencia de los bordes, y se corrige la idea de que la casilla tenga un problema de contraste. Ver [`decisiones-impeccable.md`](decisiones-impeccable.md).
+> **Nota posterior, no forma parte del informe original.** La auditoría (AU-04 en [audit.md](../audit.md)) midió que el borde actual de 1 px de la casilla alcanza **5,83:1** frente a la tarjeta, por encima del 3:1 de WCAG 1.4.11. El equipo aceptó CR-10 con ajustes: se acepta mejorar el grosor y la coherencia de los bordes, y se corrige la idea de que la casilla tenga un problema de contraste. Ver [`decisiones-impeccable.md`](decisiones-impeccable.md).
 
 ### CR-11 · Términos distintos para el mismo dato
 - **Tipo:** Problema de diseño.
