@@ -56,3 +56,25 @@ Tablero y estados (SPEC-05), crear y asignar tareas desde la interfaz (SPEC-06),
 - **Duración del bloqueo de edición:** 5 minutos (propuesta técnica, no requisito).
 - **Migraciones:** se aplican en orden desde el editor SQL de Supabase. Usar la CLI de Supabase requiere autorización previa del equipo.
 - **Correcciones abiertas del PRD** (A-02 edición de pasos ya iniciados, A-06, A-14, etc.) no se resuelven aquí; no se inventaron reglas para ellas.
+
+## Resultados de verificación (2 de diciembre de 2026)
+Entorno: proyecto Supabase de desarrollo (plan Free, East US/Ohio), claves nuevas `sb_publishable_` y `sb_secret_` (sin claves legacy). Registro público desactivado (`disable_signup: true`, consultado a la API de Auth antes del seed). Migraciones `000001` a `000003` aplicadas manualmente en el SQL Editor sin errores; no hizo falta ninguna migración correctiva.
+
+| Verificación | Resultado |
+|---|---|
+| `npm run db:seed` (5 cuentas demo, claves nuevas) | Aprobada |
+| `npm test` (unitarias) | 17 de 17 aprobadas |
+| `npm run test:integration` (Supabase real) | 10 de 10 ejecutadas y aprobadas (ninguna omitida) |
+| Motivo de los rechazos (comprobación manual con mensajes) | Correcto: R17, R47, R46, R18, D1 y confirmación con pasos sin marcar fallan por la regla esperada y no por otra causa |
+| Autoría falsa (estudiante marca enviando otro `marcado_por`) | Neutralizada: el trigger registra al usuario autenticado |
+| Login real en la app (administrador, estudiante, super admin) | Aprobado: redirige a su área; credenciales malas dan 303 a `/login?error=credenciales` sin cookies |
+| Protección por perfil | Aprobada: el estudiante no entra a `/admin` y administrador y super admin no entran a `/estudiante` (redirigen a su área) |
+| Cierre de sesión | Aprobado (redirige a `/login` y limpia cookies) |
+| Cookies de sesión con `@supabase/ssr` | `HttpOnly` y `SameSite=Lax` verificados; `Secure` es `false` solo en desarrollo (el código lo activa si `NODE_ENV=production`; **no verificado en producción**) |
+| `lint`, `typecheck`, `build` | Aprobados (sin cambios de código desde la última ejecución) |
+
+### Limitaciones y pendientes
+- **No verificado:** el atributo `Secure` en producción (SPEC-09), el comportamiento con varias sesiones concurrentes y la expiración real de la sesión (A-03).
+- **Datos de prueba:** las pruebas de integración dejan tareas de prueba en el proyecto (las tareas con actividad o terminadas no se pueden borrar por diseño, R17 y R19). Los datos son solo de prueba.
+- **La prueba R44** solo actúa si hay un único super admin activo; con varios se omite el contenido para no dañar datos.
+- Las pruebas de integración tratan «0 filas afectadas» y «error» como rechazo; el motivo concreto se comprobó aparte para los casos principales.
