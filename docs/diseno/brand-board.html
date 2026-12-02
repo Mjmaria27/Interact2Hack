@@ -84,7 +84,7 @@ main>section{padding:64px 0;border-bottom:1px solid var(--h)}
 .card__time{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
 .hora{font-size:24px;line-height:.95}
 .rel{font:600 13px/1.5 var(--b);letter-spacing:.2em;text-transform:uppercase;color:var(--m)}
-.card__title{font:600 17px/1.3 var(--b);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card__title{font:600 17px/1.3 var(--b);display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .meta{display:flex;align-items:flex-start;gap:8px;font-size:14px;line-height:1.5;color:var(--m)}
 .prog,.demo{display:flex;flex-direction:column;gap:8px;margin-top:auto}
 .count{font:600 14px/1.5 var(--b)}
@@ -465,7 +465,7 @@ footer p{flex:1 1 240px;font-size:13px;color:var(--m)}
 <li><code>A-10</code><span>Adaptaciones de marca: lima repetido, degradado en tarjetas y colores de estado.</span></li><li><code>A-12</code><span>Archivos independientes del logotipo (SVG o PNG).</span></li><li><code>A-05</code><span>Umbral de 30 minutos.</span></li><li><code>A-01</code><span>Permisos: administrador sin marcar ni confirmar.</span></li><li><code>A-08</code><span>Conexión del evento y texto del aviso.</span></li><li><code>A-14 · A-20</code><span>Tareas vencidas, reasignación y disponibilidad.</span></li><li><code>A-15 · A-16</code><span>Precedencia de estados y definición de «en ejecución».</span></li><li><code>A-17</code><span>Edición simultánea.</span></li><li><code>A-18</code><span>Alcance de cada administrador.</span></li><li><code>A-19</code><span>Checklist compartido, guardado y cierre.</span></li><li><code>A-22 · A-23 · A-24</code><span>Responsables opcionales, retraso del tablero y hora de cada paso.</span></li>
 </ul></section>
 </main>
-<footer><span class="logo logo--nav" role="img" aria-label="Interact2Hack"></span><p>Fuente de las reglas: DESIGN.md y PRD v0.3. Logotipo y fuentes (Big Shoulders Display y Sora, SIL OFL 1.1) incrustados desde el brand board oficial (solo los pesos usados: 900, 400 y 600). Equipo: María Paula Baca y Carlos Aluisa.</p></footer>
+<footer><span class="logo logo--nav" role="img" aria-label="Interact2Hack"></span><p>Fuente de las reglas: DESIGN.md y PRD v0.4. Logotipo y fuentes (Big Shoulders Display y Sora, SIL OFL 1.1) incrustados desde el brand board oficial (solo los pesos usados: 900, 400 y 600). Equipo: María Paula Baca y Carlos Aluisa.</p></footer>
 <script>
 document.querySelectorAll('[data-demo]').forEach(root=>{const boxes=[...root.querySelectorAll('.steps input')],initial=boxes.map(b=>b.checked),q=s=>root.querySelector(s);
 root.addEventListener('change',e=>{if(!boxes.includes(e.target))return;e.target.closest('label').querySelector('small').textContent=e.target.checked?'Marcado por ti':'Sin marcar';
