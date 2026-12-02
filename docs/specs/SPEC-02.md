@@ -28,7 +28,18 @@ Reducir el riesgo de que el agente termine una tarea dejando errores de lint o d
 6. No se instalan dependencias; no se modifican PRD, DESIGN.md, brand board ni informes de diseño.
 
 ## Verificación realizada
-Casos controlados ejecutando el script con la entrada del hook: solo configuración (exit 0); `stop_hook_active` (exit 0); archivo con `var` y tipo incorrecto (exit 2, con salida de lint y typecheck); archivo corregido (exit 0, huella guardada); repetición sin cambios (exit 0, sin volver a ejecutar). `npm run build` se ejecutó sin filtros y terminó con código de salida 0. **Pendiente:** el disparo real del hook dentro de Claude Code no se pudo comprobar en la sesión en que se creó (Claude Code carga la configuración de hooks al iniciar la sesión). Debe verificarse reiniciando la sesión (o revisando `/hooks`), introduciendo un error de lint en `src/` y comprobando que el agente recibe el bloqueo.
+Casos controlados ejecutando el script con la entrada del hook: solo configuración (exit 0); `stop_hook_active` (exit 0); archivo con `var` y tipo incorrecto (exit 2, con salida de lint y typecheck); archivo corregido (exit 0, huella guardada); repetición sin cambios (exit 0, sin volver a ejecutar). `npm run build` se ejecutó sin filtros y terminó con código de salida 0. Disparo real: ver «Verificación real del disparo» más abajo.
+
+## Verificación real del disparo (2 de diciembre de 2026)
+Realizada en una sesión de Claude Code (extensión de VS Code 2.1.332), sobre la rama `chore/spec-02-review-hook`, **sin ejecutar el script a mano**:
+1. Se creó `src/app/hook-prueba-temporal.ts` con un error de tipos (cadena asignada a `number`) y un `var` sin usar.
+2. Al intentar finalizar la respuesta, el hook `Stop` se disparó y **bloqueó la finalización**, devolviendo al agente la salida de `npm run lint` (error `no-var`) y de `npm run typecheck` (TS2322).
+3. Se corrigió el archivo; `npm run lint` terminó con código 0 y `npm run typecheck`, con código 0 tras borrar `.next/` (ver observación).
+4. Se eliminó el archivo temporal y `git status` quedó limpio.
+
+No se verificó en esa sesión el segundo intento de finalización tras el bloqueo (`stop_hook_active`) ni la omisión por cambios solo documentales: esos casos siguen cubiertos solo por las pruebas controladas del script.
+
+**Observación:** el typecheck del hook también falló por tipos obsoletos de `.next/` (generados al compilar otra rama, con páginas que ya no existían). `.next/` está ignorado por Git y se regenera; borrarlo resolvió el falso positivo. El hook puede dar falsos positivos con artefactos de compilación obsoletos.
 
 ## Limitaciones
 - **Solo ve cambios sin commitear:** usa `git status`; el código relevante ya incluido en un commit no se revisa. Por eso la revisión debe ocurrir **antes del commit**: el agente debe terminar (y pasar el hook) antes de commitear, y quien commitee a mano debe ejecutar `npm run lint` y `npm run typecheck`.
