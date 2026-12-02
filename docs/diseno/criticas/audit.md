@@ -2,7 +2,7 @@
 
 > **Procedencia de este documento.** Es la transcripción del informe que generó Claude con la skill Impeccable (v4.11.0, comando `audit`) el 25 de noviembre de 2026, en la sesión de trabajo del Avance 2. El texto del informe no se reformuló. Solo se añadió este encabezado.
 >
-> Las decisiones del equipo sobre cada hallazgo están en [decisiones-impeccable.md](criticas/decisiones-impeccable.md).
+> Las decisiones del equipo sobre cada hallazgo están en [decisiones-impeccable.md](decisiones-impeccable.md).
 >
 > **Alcance:** los resultados corresponden a una **exploración visual estática** (`style-tiles.html`), no a una auditoría de la aplicación funcional. Son hallazgos y recomendaciones de IA; no son validaciones del cliente.
 
