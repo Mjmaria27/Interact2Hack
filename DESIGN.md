@@ -577,6 +577,15 @@ Todo `margin`, `padding` y `gap` usa estos tokens o `0` (múltiplos de 4 px, AU-
 
 ---
 
+
+**Nota de implementación — Confirmar tarea.**
+
+El botón «Confirmar tarea» debe permanecer inactivo mientras existan pasos obligatorios sin completar. `aria-disabled="true"` comunica el estado de accesibilidad, pero no bloquea por sí mismo la activación del botón.
+
+En la aplicación funcional, el control debe impedir la confirmación cuando haya pasos pendientes, tanto en la interfaz como en la validación de la operación. El estado visual y el mensaje «Faltan N pasos para confirmar» deben mantenerse sincronizados.
+
+La maqueta `docs/diseno/brand-board.html` es una representación estática; no constituye una prueba del guardado ni de la confirmación funcional. Su comportamiento demostrativo debe ajustarse a esta especificación al regenerar el HTML.
+
 ### 5.6 Alertas
 
 **Propósito:** comunicar errores, avisos y resultados sin perder el contexto.
