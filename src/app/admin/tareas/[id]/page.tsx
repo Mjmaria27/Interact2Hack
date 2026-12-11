@@ -1,21 +1,32 @@
 import { notFound } from "next/navigation";
 import { EncabezadoAdmin } from "@/components/EncabezadoAdmin";
+import { AvisoTemporal } from "@/components/admin/AvisoTemporal";
+import { BotonEliminar } from "@/components/admin/BotonEliminar";
 import { Alerta } from "@/components/ui/Alerta";
 import { BotonEnlace } from "@/components/ui/Boton";
 import { ChecklistLectura } from "@/components/ui/Checklist";
 import { EstadoBadge } from "@/components/ui/EstadoBadge";
 import { Progreso } from "@/components/ui/Progreso";
 import { formatearFechaHora, formatearHora, tiempoRelativo } from "@/domain/formato";
+import { puedeEliminarTarea } from "@/domain/permisos";
 import { requerirRol } from "@/server/auth";
 import { crearClienteServidor } from "@/server/supabase/server";
 import { obtenerTarea } from "@/server/tareas";
+import { eliminarTareaAccion } from "../actions";
 
 export const dynamic = "force-dynamic";
 
 // Detalle de tarea para el administrador: solo lectura (R47, S-27, D-13). La edición es de SPEC-06.
-export default async function DetalleTareaPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function DetalleTareaPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ aviso?: string; error?: string }>;
+}) {
   await requerirRol("super_admin", "administrador");
   const { id } = await params;
+  const { aviso, error } = await searchParams;
   const ahora = new Date();
   const r = await obtenerTarea(await crearClienteServidor(), id, ahora);
   if (!r.ok && r.noEncontrada) notFound();
@@ -23,9 +34,24 @@ export default async function DetalleTareaPage({ params }: { params: Promise<{ i
   return (
     <>
       <EncabezadoAdmin />
-      <main id="contenido" className="i2h-pagina">
-        <BotonEnlace href="/admin">Volver al tablero</BotonEnlace>
-        <h1>Detalle de tarea</h1>
+      {aviso === "guardada" && <AvisoTemporal mensaje="Tarea guardada" />}
+      <main id="contenido" className="i2h-pagina i2h-pagina--ancha">
+        <div className="i2h-acciones">
+          <BotonEnlace href="/admin">Volver al tablero</BotonEnlace>
+          {r.ok && r.tarea.estado !== "terminada" && (
+            <BotonEnlace href={`/admin/tareas/${id}/editar`}>Editar</BotonEnlace>
+          )}
+        </div>
+        <div className="i2h-titulo-pagina">
+          <div>
+            <h1>Detalle de tarea</h1>
+          </div>
+        </div>
+        {error && (
+          <Alerta tipo="error" titulo="No se pudo eliminar.">
+            {error}
+          </Alerta>
+        )}
 
         {!r.ok && (
           <Alerta tipo="error" titulo={r.mensaje} accion={<BotonEnlace href={`/admin/tareas/${id}`}>Reintentar</BotonEnlace>}>
@@ -68,7 +94,9 @@ export default async function DetalleTareaPage({ params }: { params: Promise<{ i
             <Progreso variante="detalle" marcados={r.tarea.pasosMarcados} total={r.tarea.pasosTotales} />
 
             <section aria-labelledby="pasos">
-              <h2 id="pasos">Pasos</h2>
+              <h2 id="pasos" className="i2h-region__titulo">
+                Pasos
+              </h2>
               <ChecklistLectura
                 pasos={r.tarea.pasos.map((p) => ({
                   id: p.id,
@@ -77,6 +105,25 @@ export default async function DetalleTareaPage({ params }: { params: Promise<{ i
                   marcadoPor: p.marcado_por_nombre,
                 }))}
               />
+            </section>
+
+            <section className="i2h-panel" aria-labelledby="eliminar">
+              <h2 id="eliminar" className="i2h-region__titulo">Eliminar</h2>
+              {puedeEliminarTarea({
+                terminada: r.tarea.estado === "terminada",
+                responsables: r.tarea.responsableIds.length,
+                tieneActividad: r.tarea.tieneActividad,
+              }) ? (
+                <BotonEliminar accion={eliminarTareaAccion.bind(null, id)} nombre={r.tarea.descripcion} />
+              ) : (
+                <p className="i2h-meta">
+                  {r.tarea.estado === "terminada"
+                    ? "Una tarea terminada queda archivada y no se puede eliminar."
+                    : r.tarea.responsableIds.length > 0
+                      ? "No se puede eliminar mientras tenga responsables. Retira primero a sus responsables desde «Editar»."
+                      : "No se puede eliminar: ya tiene actividad registrada."}
+                </p>
+              )}
             </section>
           </>
         )}
