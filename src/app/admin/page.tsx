@@ -1,3 +1,4 @@
+import { AvisoTemporal } from "@/components/admin/AvisoTemporal";
 import { BarraAdmin } from "@/components/admin/BarraAdmin";
 import { ResumenInteractivo } from "@/components/admin/ResumenInteractivo";
 import { TarjetaTablero } from "@/components/admin/TarjetaTablero";
@@ -14,8 +15,11 @@ import { obtenerTablero, type TareaVista } from "@/server/tareas";
 // Tablero de cumplimiento (M12, R36–R39). Se calcula en cada petición: los estados no se guardan (R35).
 export const dynamic = "force-dynamic";
 
-export default async function AdminPage() {
+const AVISOS: Record<string, string> = { creada: "Tarea creada", eliminada: "Tarea eliminada" };
+
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ aviso?: string }> }) {
   await requerirRol("super_admin", "administrador");
+  const { aviso } = await searchParams;
   const ahora = new Date();
   const resultado = await obtenerTablero(await crearClienteServidor(), ahora);
   const total = resultado.ok ? resultado.tareas.length : 0;
@@ -40,6 +44,7 @@ export default async function AdminPage() {
   return (
     <>
       <BarraAdmin activo="tablero" />
+      {aviso && AVISOS[aviso] && <AvisoTemporal mensaje={AVISOS[aviso]} />}
       <main id="contenido" className="i2h-pagina i2h-pagina--ancha">
         <div className="i2h-titulo-pagina">
           <div>
@@ -49,7 +54,11 @@ export default async function AdminPage() {
               {resultado.ok && total > 0 ? ` · ${total} ${total === 1 ? "tarea" : "tareas"} en total` : ""}
             </span>
           </div>
-          <div className="i2h-titulo-pagina__acciones">{/* SPEC-06: acción secundaria «Crear tarea». */}</div>
+          <div className="i2h-titulo-pagina__acciones">
+            <BotonEnlace href="/admin/tareas/nueva" variante="secundario">
+              + Crear tarea
+            </BotonEnlace>
+          </div>
         </div>
 
         {!resultado.ok && (

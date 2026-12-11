@@ -16,6 +16,10 @@ export type TareaVista = {
   estado: EstadoTarea;
   /** Nombres de los responsables, en orden alfabético (R39). */
   responsables: string[];
+  /** Identificadores de los responsables (para editar la asignación). */
+  responsableIds: string[];
+  /** Actividad registrada (D1): impide eliminar la tarea aunque se retiren los responsables (R17). */
+  tieneActividad: boolean;
   pasos: Pick<TareaPaso, "id" | "orden" | "texto" | "marcado_por_nombre" | "marcado_en">[];
   pasosMarcados: number;
   pasosTotales: number;
@@ -28,15 +32,16 @@ type Fila = {
   vence_en: string;
   creada_en: string;
   observaciones: string | null;
+  tiene_actividad: boolean;
   terminada_en: string | null;
   terminada_por: string | null;
-  tarea_responsables: { perfiles: { nombre: string } | null }[];
+  tarea_responsables: { estudiante_id: string; perfiles: { nombre: string } | null }[];
   tarea_pasos: TareaVista["pasos"];
 };
 
 const COLUMNAS =
-  "id, descripcion, lugar, vence_en, creada_en, observaciones, terminada_en, terminada_por, " +
-  "tarea_responsables(perfiles(nombre)), tarea_pasos(id, orden, texto, marcado_por_nombre, marcado_en)";
+  "id, descripcion, lugar, vence_en, creada_en, observaciones, tiene_actividad, terminada_en, terminada_por, " +
+  "tarea_responsables(estudiante_id, perfiles(nombre)), tarea_pasos(id, orden, texto, marcado_por_nombre, marcado_en)";
 
 function aVista(f: Fila, ahora: Date, nombres: Map<string, string>): TareaVista {
   const responsables = f.tarea_responsables
@@ -59,6 +64,8 @@ function aVista(f: Fila, ahora: Date, nombres: Map<string, string>): TareaVista 
       ahora,
     ),
     responsables,
+    responsableIds: f.tarea_responsables.map((r) => r.estudiante_id),
+    tieneActividad: f.tiene_actividad,
     pasos,
     pasosMarcados: pasos.filter((p) => p.marcado_por_nombre !== null).length,
     pasosTotales: pasos.length,

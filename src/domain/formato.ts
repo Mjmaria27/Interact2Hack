@@ -64,3 +64,25 @@ export function formatearDiaCompleto(ahora: Date = new Date()): string {
   const t = fDiaCompleto.format(ahora);
   return t.charAt(0).toUpperCase() + t.slice(1);
 }
+
+/** Ecuador no usa horario de verano: UTC−5 todo el año (S-18, provisional). */
+const DESFASE_ECUADOR_MS = 5 * 3600000;
+
+/** «2026-12-03T14:30» (hora de Ecuador, de un <input type="datetime-local">) → ISO UTC. `null` si no es válida. */
+export function datetimeLocalAIso(valor: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(valor);
+  if (!m) return null;
+  const [a, mes, d, h, min] = m.slice(1).map(Number);
+  const ms = Date.UTC(a, mes - 1, d, h, min) + DESFASE_ECUADOR_MS;
+  const f = new Date(ms);
+  // Rechaza fechas inexistentes (p. ej. 31 de febrero): al reconvertir deben coincidir los campos.
+  const ec = new Date(ms - DESFASE_ECUADOR_MS);
+  if (ec.getUTCFullYear() !== a || ec.getUTCMonth() !== mes - 1 || ec.getUTCDate() !== d) return null;
+  return f.toISOString();
+}
+
+/** ISO UTC → «2026-12-03T14:30» en hora de Ecuador, para un <input type="datetime-local">. */
+export function isoADatetimeLocal(iso: string | Date): string {
+  const f = new Date(new Date(iso).getTime() - DESFASE_ECUADOR_MS);
+  return f.toISOString().slice(0, 16);
+}

@@ -1046,3 +1046,159 @@ h3,
   letter-spacing: 0;
   text-transform: none;
 }
+
+/* ===== Formulario de tarea y diálogo (SPEC-06) ===== */
+.i2h-form-grid {
+  display: grid;
+  gap: var(--i2h-space-4);
+  grid-template-columns: minmax(0, 1fr);
+}
+.i2h-form-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--i2h-space-4);
+  min-width: 0;
+}
+@media (min-width: 1024px) {
+  .i2h-form-grid {
+    gap: var(--i2h-space-5);
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: start;
+  }
+}
+.i2h-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--i2h-space-4);
+  min-width: 0;
+  padding: var(--i2h-space-4);
+  border: var(--i2h-border);
+  background: var(--i2h-ink);
+}
+.i2h-seccion__titulo {
+  font-family: var(--i2h-body);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-transform: none;
+}
+@media (min-width: 768px) {
+  .i2h-seccion {
+    padding: var(--i2h-space-5);
+  }
+}
+.i2h-form-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--i2h-space-3);
+}
+.i2h-errores {
+  padding: var(--i2h-space-4);
+  border: 2px solid var(--i2h-fb-error);
+  background: var(--i2h-ink);
+}
+.i2h-errores ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.i2h-errores__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--i2h-space-2);
+  font-weight: 600;
+  color: var(--i2h-fb-error);
+}
+.i2h-errores__enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--i2h-space-1);
+  min-height: var(--i2h-touch-min);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+/* Checklist editable */
+.i2h-pasos-form {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--i2h-space-2);
+}
+.i2h-paso-form {
+  display: flex;
+  align-items: center;
+  gap: var(--i2h-space-2);
+}
+.i2h-paso-form__num {
+  flex: none;
+  width: 24px;
+  text-align: right;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--i2h-muted);
+}
+.i2h-paso-form .i2h-entrada {
+  flex: 1;
+  min-width: 0;
+}
+.i2h-paso-form--fijo {
+  min-height: var(--i2h-row-min);
+  border-bottom: 1px solid var(--i2h-hair);
+}
+.i2h-paso-form__quitar {
+  flex: none;
+  width: var(--i2h-touch-min);
+  height: var(--i2h-touch-min);
+  border: 2px solid var(--i2h-border-control);
+  background: transparent;
+  color: var(--i2h-white);
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color var(--i2h-dur-ui);
+}
+.i2h-paso-form__quitar:hover {
+  border-color: var(--i2h-fb-error);
+  color: var(--i2h-fb-error);
+}
+
+/* Lista de responsables */
+.i2h-lista-resp {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 22rem;
+  overflow-y: auto;
+  border: 2px solid var(--i2h-border-control);
+}
+.i2h-lista-resp .i2h-paso {
+  padding-left: var(--i2h-space-3);
+  padding-right: var(--i2h-space-3);
+}
+.i2h-lista-resp li[hidden] {
+  display: none;
+}
+
+/* Diálogo de confirmación (§5.9) */
+.i2h-dialogo {
+  max-width: min(480px, calc(100% - var(--i2h-space-6)));
+  padding: var(--i2h-space-5);
+  border: var(--i2h-border);
+  background: var(--i2h-ink);
+  color: var(--i2h-white);
+  box-shadow: var(--i2h-shadow-float);
+}
+.i2h-dialogo::backdrop {
+  background: rgba(5, 3, 7, 0.7);
+}
+.i2h-dialogo h3 {
+  margin-bottom: var(--i2h-space-3);
+}
+.i2h-dialogo__texto {
+  margin-bottom: var(--i2h-space-5);
+  color: var(--i2h-fb-error);
+  overflow-wrap: anywhere;
+}
