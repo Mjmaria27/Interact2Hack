@@ -1,0 +1,122 @@
+/* Barra inferior de 64 px (DESIGN.md §5.8), más el área segura del dispositivo. */
+html:has(.estudiante) {
+  --estudiante-alto-nav: 64px;
+}
+
+.estudiante {
+  padding-bottom: calc(var(--estudiante-alto-nav) + env(safe-area-inset-bottom));
+}
+
+.estudiante-nav {
+  display: flex;
+}
+
+.estudiante-nav--superior {
+  display: none;
+}
+
+.estudiante-nav--inferior {
+  position: fixed;
+  z-index: 5;
+  inset: auto 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--i2h-hair);
+  background: color-mix(in srgb, var(--i2h-black) 96%, transparent);
+}
+
+.estudiante-nav a {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--i2h-space-1);
+  min-width: var(--i2h-touch-min);
+  min-height: calc(var(--estudiante-alto-nav) - 1px);
+  padding: var(--i2h-space-3) var(--i2h-space-2) var(--i2h-space-1);
+  color: var(--i2h-muted);
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+
+.estudiante-nav a:focus-visible {
+  outline-offset: calc(-1 * var(--i2h-focus-offset));
+}
+
+.estudiante-nav a:hover,
+.estudiante-nav a[aria-current] {
+  color: var(--i2h-white);
+}
+
+.estudiante-nav a[aria-current]::before {
+  content: "";
+  position: absolute;
+  top: var(--i2h-space-1);
+  width: var(--i2h-space-2);
+  height: var(--i2h-space-2);
+  border-radius: 50%;
+  background: var(--i2h-lime);
+}
+
+.estudiante-lista {
+  padding: 0;
+  list-style: none;
+}
+
+.estudiante-lista > li,
+.estudiante-detalle {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.estudiante-lista .i2h-tarjeta {
+  height: 100%;
+}
+
+.estudiante-detalle {
+  max-width: 768px;
+}
+
+.estudiante-bloque {
+  display: grid;
+  gap: var(--i2h-space-4);
+}
+
+.estudiante-bloque dl,
+.estudiante-bloque dd {
+  margin: 0;
+}
+
+.estudiante-observaciones {
+  white-space: pre-wrap;
+}
+
+@media (width < 768px) {
+  html:has(.estudiante) {
+    scroll-padding-bottom: calc(var(--estudiante-alto-nav) + env(safe-area-inset-bottom) + var(--i2h-space-2));
+  }
+}
+
+@media (width >= 768px) {
+  .estudiante {
+    padding-bottom: 0;
+  }
+
+  .estudiante-nav--inferior {
+    display: none;
+  }
+
+  .estudiante-nav--superior {
+    display: flex;
+  }
+
+  .estudiante-nav--superior a {
+    min-height: var(--i2h-touch-min);
+    padding-inline: var(--i2h-space-4);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+}
