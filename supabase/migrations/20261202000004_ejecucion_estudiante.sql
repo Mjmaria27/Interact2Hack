@@ -371,7 +371,8 @@ $$;
 revoke all on function public.spec08_bloquear_perfiles_admin(uuid[]) from public, anon, authenticated;
 
 alter table public.tarea_bloqueos add column token uuid;
-revoke select on public.tarea_bloqueos from public, anon, authenticated;
+-- El editor solo escribe mediante las RPC; RLS por sí sola no retira ACL.
+revoke select, insert, update, delete on public.tarea_bloqueos from public, anon, authenticated;
 grant select (tarea_id, perfil_id, expira_en) on public.tarea_bloqueos to authenticated;
 drop function public.adquirir_bloqueo_tarea(uuid);
 drop function public.liberar_bloqueo_tarea(uuid);

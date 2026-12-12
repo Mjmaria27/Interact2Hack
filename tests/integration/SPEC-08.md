@@ -42,6 +42,12 @@ SPEC08_TEST_AISLADO=0 node node_modules/vitest/vitest.mjs run --config tests/int
 
 La [regresión SQL complementaria](../sql/spec-08-permisos-y-plazo.sql) comprueba privilegios efectivos, la ruta de búsqueda de las funciones, el instante exacto de vencimiento y la adquisición, renovación y liberación del bloqueo administrativo. Las pruebas con sesiones concurrentes requieren el stack completo con Auth y PostgREST.
 
+### Regresión de privilegios encontrada en la auditoría
+
+La auditoría del proyecto compartido identificó concesiones directas a `authenticated`: `TRUNCATE` en las cinco tablas y `INSERT`, `UPDATE` y `DELETE` sobre `tarea_bloqueos`. El fixture reproduce esos permisos en Docker antes de aplicar la 04 y añade una concesión de columna para comprobar su revocación por separado.
+
+La migración 04 retira esos privilegios a los roles ordinarios y conserva la lectura administrativa de `tarea_id`, `perfil_id` y `expira_en` bajo RLS. El token queda fuera de la lectura directa. Adquirir, renovar, liberar y guardar siguen usando las RPC autorizadas. La regresión consulta los privilegios efectivos de tabla y columna después de migrar y ejecuta el flujo S-17, sin intentar truncar ninguna tabla. En el ensayo previo al despliegue se debe repetir la comprobación con los roles y las ACL de la copia representativa.
+
 ## Alcance administrativo
 
 La suite comprueba `actualizar_tarea_admin` al adelantar el plazo, reasignar y editar en paralelo con el estudiante. También cubre R18, la reversión de una edición inválida y el rechazo de escrituras directas. La baja simultánea de un perfil con tareas múltiples y un fallo artificial al final de la escritura administrativa requieren escenarios de integración adicionales.

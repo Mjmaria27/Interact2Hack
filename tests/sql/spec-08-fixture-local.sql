@@ -1,6 +1,27 @@
 -- Solo se carga en el contenedor desechable, con las migraciones 01–03.
 begin;
 
+-- Reproduce los permisos directos observados en la auditoría previa a la 04.
+grant truncate on public.perfiles, public.tareas, public.tarea_pasos,
+  public.tarea_responsables, public.tarea_bloqueos to authenticated;
+grant insert, update, delete on public.tarea_bloqueos to authenticated;
+-- Comprueba también que una concesión de columna no sobreviva a la de tabla.
+grant insert (expira_en), update (expira_en) on public.tarea_bloqueos to authenticated;
+
+do $$
+begin
+  if exists (
+    select 1
+    from (values ('public.perfiles'), ('public.tareas'), ('public.tarea_pasos'),
+                 ('public.tarea_responsables'), ('public.tarea_bloqueos')) as tablas(nombre)
+    cross join (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE'), ('TRUNCATE')) as permisos(accion)
+    where not has_table_privilege('authenticated', nombre, accion)
+       or has_table_privilege('anon', nombre, accion)
+  ) then
+    raise exception 'El fixture no reproduce los permisos de tabla auditados antes de la 04';
+  end if;
+end $$;
+
 do $$
 declare
   total integer;

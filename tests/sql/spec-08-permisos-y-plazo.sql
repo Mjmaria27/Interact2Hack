@@ -3,6 +3,33 @@
 begin;
 
 do $$
+begin
+  if exists (
+    select 1
+    from (values ('anon'), ('authenticated')) as roles(rol)
+    cross join (values ('public.perfiles'), ('public.tareas'), ('public.tarea_pasos'),
+                       ('public.tarea_responsables'), ('public.tarea_bloqueos')) as tablas(nombre)
+    where has_table_privilege(rol, nombre, 'TRUNCATE')
+  ) then
+    raise exception 'Quedó un permiso efectivo de TRUNCATE para un rol ordinario';
+  end if;
+  if exists (
+    select 1 from (values ('anon'), ('authenticated')) as roles(rol)
+    cross join (values ('SELECT'), ('INSERT'), ('UPDATE'), ('DELETE')) as permisos(accion)
+    where has_table_privilege(rol, 'public.tarea_bloqueos', accion)
+  ) or exists (
+    select 1 from (values ('anon'), ('authenticated')) as roles(rol)
+    cross join (values ('tarea_id'), ('perfil_id'), ('expira_en'), ('token')) as columnas(nombre)
+    where has_column_privilege(rol, 'public.tarea_bloqueos', nombre, 'INSERT')
+       or has_column_privilege(rol, 'public.tarea_bloqueos', nombre, 'UPDATE')
+       or has_column_privilege(rol, 'public.tarea_bloqueos', nombre, 'SELECT')
+          <> (rol = 'authenticated' and nombre <> 'token')
+  ) then
+    raise exception 'Los privilegios efectivos de tarea_bloqueos no coinciden con el contrato S-17';
+  end if;
+end $$;
+
+do $$
 declare
   limite constant timestamptz := '2026-12-11T18:00:00Z';
   anterior constant timestamptz := limite - interval '1 microsecond';
