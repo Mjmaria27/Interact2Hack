@@ -79,3 +79,13 @@ Estos puntos son preguntas derivadas de la retroalimentación y no acuerdos conf
 El equipo deberá revisar las observaciones recibidas e incorporarlas, según corresponda, al PRD, al sistema de diseño (`DESIGN.md`), al backlog y a las especificaciones de implementación. Se deberá prestar especial atención a la nueva regla de vencimiento y verificar su cumplimiento tanto en la interfaz como en la lógica de la aplicación y la base de datos.
 
 Las modificaciones quedan registradas como pendientes de implementación o verificación en la aplicación final. El buscador de estudiantes se mantiene como una mejora opcional.
+
+## 7. Seguimiento posterior a la demo · SPEC-08
+
+**Aclaración del profesor.** Una tarea abierta se puede ejecutar normalmente antes del vencimiento. Desde el instante exacto del límite, solo se puede seguir guardando cambios y confirmar si al menos un paso del checklist se marcó y guardó correctamente antes del plazo. La tarea vencida sigue visible, como recoge P-35. Esta aclaración precisa el comportamiento descrito en §3.5.
+
+**Acuerdos de implementación de María Paula y Carlos.** El primer guardado válido registra el inicio a nivel de tarea y este se conserva aunque después se desmarquen todos los pasos. El inicio es compartido entre los responsables vigentes, incluidos los incorporados después mediante una asignación permitida. Un cambio de hora límite rige cualquier intento de inicio posterior. Si ya hubo un inicio válido, adelantar el plazo no quita el derecho a continuar. Las tareas terminadas siguen en solo lectura.
+
+**Separación de campos.** El pedido del cliente en §3.4 se incorpora como «Indicaciones del administrador», opcionales al crear. El equipo acordó almacenar ese texto en `indicaciones_admin` y reservar `observaciones` para los comentarios de ejecución del estudiante. Los valores existentes de `observaciones` se conservan en ese campo.
+
+Los acuerdos sobre el inicio compartido, el cambio de plazo y los nombres de campos se registran como decisiones del equipo. Las secciones anteriores conservan las preguntas y lo ocurrido durante la demo. El [contrato de SPEC-08](../specs/SPEC-08.md) recoge las validaciones y el tratamiento de datos históricos pendientes de implementación.

@@ -11,6 +11,7 @@ export type TareaVista = {
   venceEn: string;
   creadaEn: string;
   observaciones: string | null;
+  indicacionesAdmin: string | null;
   terminadaEn: string | null;
   terminadaPorNombre: string | null;
   estado: EstadoTarea;
@@ -32,6 +33,7 @@ type Fila = {
   vence_en: string;
   creada_en: string;
   observaciones: string | null;
+  indicaciones_admin?: string | null;
   tiene_actividad: boolean;
   terminada_en: string | null;
   terminada_por: string | null;
@@ -40,7 +42,7 @@ type Fila = {
 };
 
 const COLUMNAS =
-  "id, descripcion, lugar, vence_en, creada_en, observaciones, tiene_actividad, terminada_en, terminada_por, " +
+  "*, " +
   "tarea_responsables(estudiante_id, perfiles(nombre)), tarea_pasos(id, orden, texto, marcado_por_nombre, marcado_en)";
 
 function aVista(f: Fila, ahora: Date, nombres: Map<string, string>): TareaVista {
@@ -56,6 +58,7 @@ function aVista(f: Fila, ahora: Date, nombres: Map<string, string>): TareaVista 
     venceEn: f.vence_en,
     creadaEn: f.creada_en,
     observaciones: f.observaciones,
+    indicacionesAdmin: f.indicaciones_admin ?? null,
     terminadaEn: f.terminada_en,
     terminadaPorNombre: f.terminada_por ? (nombres.get(f.terminada_por) ?? null) : null,
     // R35: el estado depende de terminada, hora límite y responsables; nunca se guarda.

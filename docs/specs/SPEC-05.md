@@ -32,6 +32,8 @@ R31–R35 (estados y precedencia), R36 (tablero como inicio del administrador), 
 ## Exclusiones
 Crear, editar, eliminar y asignar tareas (SPEC-06); vista del estudiante (SPEC-07); checklist interactivo y confirmación (SPEC-08); actualización automática del tablero sin recargar (S3, Should, S-10); filtros (C3); diálogos y navegación inferior.
 
+**Adenda SPEC-08.** La autorización para seguir trabajando después del límite se presenta por separado del estado. Sin confirmar, una tarea vencida sigue en «Vencidas» tanto si puede continuar como si está en solo lectura. Tras confirmar, se agrupa en «Terminadas» según R35. La lectura administrativa mostrará progreso y autoría registrados, incluso si el contador vuelve a cero, y distinguirá indicaciones del administrador de observaciones de ejecución. Véase el [contrato compartido](SPEC-08.md#contrato-compartido-con-spec-06).
+
 ## Resultados de verificación (2 de diciembre de 2026)
 | Verificación | Resultado |
 |---|---|

@@ -3,7 +3,12 @@ import "server-only";
 import { crearClienteServidor } from "@/server/supabase/server";
 import type { Tarea, TareaPaso } from "@/domain/tipos";
 
-type TareaEstudiante = Tarea & { pasos: TareaPaso[] };
+type TareaEstudiante = Tarea & {
+  pasos: TareaPaso[];
+  // Las columnas se devuelven cuando se despliegue la migración.
+  iniciada_en?: string | null;
+  indicaciones_admin?: string | null;
+};
 
 async function consultarTareasAsignadas(estudianteId: string) {
   const supabase = await crearClienteServidor();
