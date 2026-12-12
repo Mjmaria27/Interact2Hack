@@ -14,7 +14,7 @@ export type ResultadoEscritura<T = undefined> =
 export function traducirError(mensaje: string | undefined): { mensaje: string; codigo: Extract<ResultadoEscritura, { ok: false }>["codigo"] } {
   const m = mensaje ?? "";
   if (m.includes("(R18)") || m.includes("editando esta tarea"))
-    return { mensaje: "Otro administrador está editando esta tarea. No puedes guardar hasta que termine.", codigo: "bloqueada" };
+    return { mensaje: "El bloqueo de edición está ocupado o caducó. Vuelve a abrir la tarea antes de guardar.", codigo: "bloqueada" };
   if (m.includes("(R29)") || m.includes("(R19)") || m.includes("(R22)") && m.includes("terminada"))
     return { mensaje: "La tarea ya está terminada y no se puede modificar.", codigo: "terminada" };
   if (m.includes("actividad registrada"))
@@ -28,10 +28,15 @@ export function traducirError(mensaje: string | undefined): { mensaje: string; c
   return { mensaje: "No se pudo guardar. Tus cambios siguen en esta pantalla; vuelve a intentarlo.", codigo: "desconocido" };
 }
 
-const fallo = (e: { message?: string } | null | undefined): Extract<ResultadoEscritura, { ok: false }> => ({
-  ok: false,
-  ...traducirError(e?.message),
-});
+const fallo = (e: { message?: string; code?: string } | null | undefined): Extract<ResultadoEscritura, { ok: false }> => {
+  if (e?.code === "55P03" || e?.code === "40P01") {
+    return { ok: false, codigo: "bloqueada", mensaje: "Hay otra operación activa. Vuelve a intentar el guardado completo." };
+  }
+  if (e?.code === "42501") {
+    return { ok: false, codigo: "permiso", mensaje: "No se encontró la tarea o no tienes permiso para realizar esta acción." };
+  }
+  return { ok: false, ...traducirError(e?.message) };
+};
 
 /** Estudiantes activos (no dados de baja), en orden alfabético: los únicos que se pueden asignar (R20). */
 export async function listarEstudiantes(supabase: SupabaseClient): Promise<Estudiante[]> {
@@ -46,89 +51,37 @@ export async function listarEstudiantes(supabase: SupabaseClient): Promise<Estud
 
 /** Crea la tarea, su checklist y sus responsables en una sola transacción (función SQL `crear_tarea`). */
 export async function crearTarea(supabase: SupabaseClient, d: DatosTarea): Promise<ResultadoEscritura<{ id: string }>> {
-  const { data, error } = await supabase.rpc("crear_tarea", {
+  const { data, error } = await supabase.rpc("crear_tarea_con_indicaciones", {
     p_descripcion: d.descripcion,
     p_lugar: d.lugar,
     p_vence_en: d.venceEn,
     p_pasos: d.pasos.map((p) => p.texto),
     p_responsables: d.responsables,
+    p_indicaciones_admin: d.indicacionesAdmin ?? null,
   });
-  if (error || !data) return fallo(error);
-  return { ok: true, datos: { id: data as string } };
+  if (error || typeof data !== "string") return fallo(error);
+  return { ok: true, datos: { id: data } };
 }
 
 /**
- * Edita datos, checklist y responsables de una tarea no terminada. Exige el bloqueo de edición (R18): se adquiere
- * (o renueva) antes de escribir y se libera al terminar. Los pasos ya marcados no se modifican ni se quitan (R46);
- * los demás se pueden editar, quitar o añadir (A-02 sigue abierto en el PRD). Las operaciones son consecutivas, no
- * una única transacción: si una falla, las anteriores quedan guardadas y se informa el error.
+ * Guarda datos, checklist y responsables en una transacción que exige el
+ * bloqueo R18 vigente. La base conserva los pasos marcados (R46).
  */
 export async function actualizarTarea(
   supabase: SupabaseClient,
   id: string,
   d: DatosTarea,
 ): Promise<ResultadoEscritura> {
-  const { data: tengo, error: eb } = await supabase.rpc("adquirir_bloqueo_tarea", { p_tarea: id });
-  if (eb) return fallo(eb);
-  if (tengo !== true)
-    return { ok: false, codigo: "bloqueada", mensaje: "Otro administrador está editando esta tarea. No puedes guardar hasta que termine." };
-
-  try {
-    // 1. Datos de la tarea.
-    const up = await supabase
-      .from("tareas")
-      .update({ descripcion: d.descripcion, lugar: d.lugar, vence_en: d.venceEn })
-      .eq("id", id)
-      .select("id");
-    if (up.error) return fallo(up.error);
-    if (!up.data?.length) return { ok: false, codigo: "permiso", mensaje: "No se encontró la tarea o no tienes acceso a ella." };
-
-    // 2. Checklist.
-    const { data: actuales, error: ep } = await supabase
-      .from("tarea_pasos")
-      .select("id, orden, texto, marcado_por")
-      .eq("tarea_id", id);
-    if (ep) return fallo(ep);
-    const porId = new Map((actuales ?? []).map((p) => [p.id as string, p]));
-    const enviados = new Set(d.pasos.map((p) => p.id).filter(Boolean) as string[]);
-
-    for (const p of actuales ?? []) {
-      if (p.marcado_por === null && !enviados.has(p.id)) {
-        const del = await supabase.from("tarea_pasos").delete().eq("id", p.id).select("id");
-        if (del.error) return fallo(del.error);
-      }
-    }
-    for (const p of d.pasos) {
-      const previo = p.id ? porId.get(p.id) : undefined;
-      if (previo && previo.marcado_por === null && previo.texto !== p.texto) {
-        const r = await supabase.from("tarea_pasos").update({ texto: p.texto }).eq("id", p.id!).select("id");
-        if (r.error) return fallo(r.error);
-      }
-    }
-    let orden = Math.max(0, ...(actuales ?? []).map((p) => p.orden as number));
-    for (const p of d.pasos.filter((x) => !x.id)) {
-      orden += 1;
-      const r = await supabase.from("tarea_pasos").insert({ tarea_id: id, orden, texto: p.texto }).select("id");
-      if (r.error) return fallo(r.error);
-    }
-
-    // 3. Responsables (reasignación, R22).
-    const { data: asignados, error: er } = await supabase.from("tarea_responsables").select("estudiante_id").eq("tarea_id", id);
-    if (er) return fallo(er);
-    const actualesIds = new Set((asignados ?? []).map((r) => r.estudiante_id as string));
-    const nuevos = new Set(d.responsables);
-    for (const quitar of [...actualesIds].filter((x) => !nuevos.has(x))) {
-      const r = await supabase.from("tarea_responsables").delete().eq("tarea_id", id).eq("estudiante_id", quitar).select("estudiante_id");
-      if (r.error) return fallo(r.error);
-    }
-    for (const poner of [...nuevos].filter((x) => !actualesIds.has(x))) {
-      const r = await supabase.from("tarea_responsables").insert({ tarea_id: id, estudiante_id: poner }).select("estudiante_id");
-      if (r.error) return fallo(r.error);
-    }
-    return { ok: true, datos: undefined };
-  } finally {
-    await supabase.rpc("liberar_bloqueo_tarea", { p_tarea: id });
-  }
+  const { data, error } = await supabase.rpc("actualizar_tarea_admin", {
+    p_tarea: id,
+    p_descripcion: d.descripcion,
+    p_lugar: d.lugar,
+    p_vence_en: d.venceEn,
+    p_pasos: d.pasos,
+    p_responsables: d.responsables,
+  });
+  if (error || typeof data !== "string" || data.toLowerCase() !== id.toLowerCase()) return fallo(error);
+  return { ok: true, datos: undefined };
 }
 
 /** Elimina una tarea. La base de datos rechaza las que tienen responsables, actividad o están terminadas (R17, R19). */

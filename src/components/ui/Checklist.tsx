@@ -12,6 +12,8 @@ export type PasoChecklist = {
   hora?: string | null;
   /** Pasos marcados por otro responsable, o tarea terminada: la casilla queda bloqueada (R46, R29). */
   bloqueado?: boolean;
+  /** El estado de esta casilla difiere del progreso registrado. */
+  sinGuardar?: boolean;
 };
 
 /**
@@ -60,6 +62,11 @@ export function ChecklistEstudiante({
                 {esSiguiente && <span className="i2h-paso__siguiente">Siguiente</span>}
                 <span>{p.texto}</span>
                 {p.marcadoPor && <span className="i2h-paso__autoria">{autoria(p)}</span>}
+                {p.sinGuardar && (
+                  <span className="i2h-paso__autoria">
+                    {p.marcado ? "Marca sin guardar" : "Desmarcado sin guardar"}
+                  </span>
+                )}
               </span>
             </label>
           </li>

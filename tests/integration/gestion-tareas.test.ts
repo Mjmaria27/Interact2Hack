@@ -39,6 +39,11 @@ describe.skipIf(!configurado)("Gestión de tareas: crear, asignar, editar y elim
     if (!r.ok) throw new Error(r.mensaje);
     return r.datos.id;
   }
+  async function editar(cliente: SupabaseClient, id: string, d: DatosTarea) {
+    const bloqueo = await cliente.rpc("adquirir_bloqueo_tarea", { p_tarea: id });
+    expect(bloqueo.data).toBe(true);
+    return actualizarTarea(cliente, id, d);
+  }
 
   beforeAll(async () => {
     [ad, ad2, e1] = await Promise.all([
@@ -58,11 +63,14 @@ describe.skipIf(!configurado)("Gestión de tareas: crear, asignar, editar y elim
   });
 
   it("crea una tarea con responsables y checklist; aparece en el tablero con el estado correcto y el estudiante la ve (R9)", async () => {
-    const id = await crear("con responsables", { responsables: [id1, id2], pasos: [{ texto: "a" }, { texto: "b" }, { texto: "c" }] });
+    const id = await crear("con responsables", { indicacionesAdmin: "Acceso norte", responsables: [id1, id2], pasos: [{ texto: "a" }, { texto: "b" }, { texto: "c" }] });
     const r = await obtenerTablero(ad);
     if (!r.ok) throw new Error("sin tablero");
     const t = r.tareas.find((x) => x.id === id)!;
-    expect(t).toMatchObject({ estado: "en_ejecucion", lugar: "Aula de pruebas", pasosTotales: 3, pasosMarcados: 0 });
+    expect(t).toMatchObject({
+      estado: "en_ejecucion", lugar: "Aula de pruebas", pasosTotales: 3, pasosMarcados: 0,
+      indicacionesAdmin: "Acceso norte", observaciones: null,
+    });
     expect(t.responsables).toEqual(["Estudiante Demo 1", "Estudiante Demo 2"]);
     const vistaEst = await obtenerTablero(e1);
     expect(vistaEst.ok && vistaEst.tareas.some((x) => x.id === id)).toBe(true);
@@ -102,7 +110,7 @@ describe.skipIf(!configurado)("Gestión de tareas: crear, asignar, editar y elim
     const antes = await obtenerTarea(ad, id);
     if (!antes.ok) throw new Error("sin tarea");
     const [p1, p2] = antes.tarea.pasos;
-    const r = await actualizarTarea(ad, id, {
+    const r = await editar(ad, id, {
       descripcion: `${marca} editable (editada)`,
       lugar: "Auditorio",
       venceEn: en(300),
@@ -116,7 +124,7 @@ describe.skipIf(!configurado)("Gestión de tareas: crear, asignar, editar y elim
     expect(d.tarea.pasos.map((p) => p.texto)).toEqual(["Paso uno corregido", "Paso nuevo"]);
     expect(d.tarea.pasos.some((p) => p.id === p2.id)).toBe(false);
     // el bloqueo se liberó: otro administrador puede editar enseguida
-    const otra = await actualizarTarea(ad2, id, { ...datos("x"), descripcion: `${marca} editable (por admin2)`, responsables: [id2] });
+    const otra = await editar(ad2, id, { ...datos("x"), descripcion: `${marca} editable (por admin2)`, responsables: [id2] });
     expect(otra.ok).toBe(true);
   });
 
@@ -129,7 +137,7 @@ describe.skipIf(!configurado)("Gestión de tareas: crear, asignar, editar y elim
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.codigo).toBe("bloqueada");
     await ad.rpc("liberar_bloqueo_tarea", { p_tarea: id });
-    expect((await actualizarTarea(ad2, id, datos("ahora sí"))).ok).toBe(true);
+    expect((await editar(ad2, id, datos("ahora sí"))).ok).toBe(true);
   });
 
   it("los pasos ya marcados no se modifican ni se quitan (R46); la actividad impide eliminar (R17, D1)", async () => {
@@ -137,9 +145,11 @@ describe.skipIf(!configurado)("Gestión de tareas: crear, asignar, editar y elim
     const antes = await obtenerTarea(ad, id);
     if (!antes.ok) throw new Error("sin tarea");
     const [p1, p2] = antes.tarea.pasos;
-    const m = await e1.from("tarea_pasos").update({ marcado_por: id1 }).eq("id", p1.id).select();
+    const m = await e1.rpc("guardar_avance_estudiante", {
+      p_tarea: id, p_pasos: [{ pasoId: p1.id, marcado: true, esperado: { texto: p1.texto, orden: p1.orden, marcadoEn: null } }],
+    });
     expect(m.error).toBeNull();
-    const r = await actualizarTarea(ad, id, {
+    const r = await editar(ad, id, {
       ...datos("con actividad"),
       descripcion: `${marca} con actividad`,
       pasos: [{ id: p2.id, texto: "Solo el segundo" }], // intenta quitar el marcado y editar el otro
@@ -154,7 +164,7 @@ describe.skipIf(!configurado)("Gestión de tareas: crear, asignar, editar y elim
     const conResp = await eliminarTarea(ad, id);
     expect(conResp.ok).toBe(false);
     // retirados los responsables, la actividad registrada sigue protegiéndola
-    const sinResp = await actualizarTarea(ad, id, { ...datos("con actividad"), descripcion: `${marca} con actividad`, pasos: [{ id: p1.id, texto: "x" }, { id: p2.id, texto: "Solo el segundo" }], responsables: [] });
+    const sinResp = await editar(ad, id, { ...datos("con actividad"), descripcion: `${marca} con actividad`, pasos: [{ id: p1.id, texto: "x" }, { id: p2.id, texto: "Solo el segundo" }], responsables: [] });
     expect(sinResp.ok).toBe(true);
     const tras = await eliminarTarea(ad, id);
     expect(tras.ok).toBe(false);
@@ -181,9 +191,10 @@ describe.skipIf(!configurado)("Gestión de tareas: crear, asignar, editar y elim
     const det = await obtenerTarea(ad, id);
     if (!det.ok) throw new Error("sin tarea");
     const p = det.tarea.pasos[0];
-    await e1.from("tarea_pasos").update({ marcado_por: id1 }).eq("id", p.id).select();
-    const conf = await e1.from("tareas").update({ terminada_en: new Date().toISOString() }).eq("id", id).select();
-    expect(conf.data).toHaveLength(1);
+    const conf = await e1.rpc("confirmar_tarea_estudiante", {
+      p_tarea: id, p_pasos: [{ pasoId: p.id, marcado: true, esperado: { texto: p.texto, orden: p.orden, marcadoEn: null } }],
+    });
+    expect(conf.data?.estado).toBe("confirmada");
     const ed = await actualizarTarea(ad, id, datos("tarde"));
     expect(ed.ok === false && ed.codigo).toBe("terminada");
     expect((await eliminarTarea(ad, id)).ok).toBe(false);

@@ -95,6 +95,10 @@ html:has(.estudiante) {
 }
 
 @media (width < 768px) {
+  .estudiante .i2h-exito {
+    bottom: calc(var(--estudiante-alto-nav) + env(safe-area-inset-bottom) + var(--i2h-space-3));
+  }
+
   html:has(.estudiante) {
     scroll-padding-bottom: calc(var(--estudiante-alto-nav) + env(safe-area-inset-bottom) + var(--i2h-space-2));
   }

@@ -38,16 +38,17 @@ export async function crearTareaAccion(_previo: EstadoFormulario, fd: FormData):
   await requerirRol(...ROLES_ADMIN);
   const entrada = leerFormulario(fd);
   const valores = { descripcion: entrada.descripcion, lugar: entrada.lugar, vence: entrada.vence };
-  const v = validarTarea(entrada);
+  const v = validarTarea({ ...entrada, indicacionesAdmin: String(fd.get("indicacionesAdmin") ?? "") });
   if (!v.ok) return { errores: v.errores, valores };
 
   const r = await crearTarea(await crearClienteServidor(), v.datos);
   if (!r.ok) return { mensaje: r.mensaje, valores };
   revalidatePath("/admin");
+  revalidatePath("/estudiante");
   redirect("/admin?aviso=creada");
 }
 
-/** Editar y reasignar (R18, R22). El bloqueo de edición se adquiere dentro de `actualizarTarea`. */
+/** Editar y reasignar (R18, R22). La RPC exige el bloqueo vigente adquirido al abrir la edición. */
 export async function actualizarTareaAccion(id: string, _previo: EstadoFormulario, fd: FormData): Promise<EstadoFormulario> {
   await requerirRol(...ROLES_ADMIN);
   const entrada = leerFormulario(fd);
@@ -59,6 +60,8 @@ export async function actualizarTareaAccion(id: string, _previo: EstadoFormulari
   if (!r.ok) return { mensaje: r.mensaje, valores };
   revalidatePath("/admin");
   revalidatePath(`/admin/tareas/${id}`);
+  revalidatePath("/estudiante");
+  revalidatePath(`/estudiante/tareas/${id}`);
   redirect(`/admin/tareas/${id}?aviso=guardada`);
 }
 

@@ -52,17 +52,28 @@ describe.skipIf(!configurado)("Tablero: estados, prioridades y permisos (Supabas
     await crear("en-ejecucion", 180, [id2]);
     await crear("sin-asignar", 240, []);
     // Terminada con hora límite ya pasada: R35 → «terminada» gana a «vencida».
-    await crear("terminada", -30, [id1], ["x", "y"]);
-    const { data: pasos } = await e1.from("tarea_pasos").select("id").eq("tarea_id", ids["terminada"]);
-    for (const p of pasos ?? []) {
-      const r = await e1.from("tarea_pasos").update({ marcado_por: id1 }).eq("id", p.id).select();
-      if (r.error) throw r.error;
-    }
-    const conf = await e1.from("tareas").update({ terminada_en: new Date().toISOString() }).eq("id", ids["terminada"]).select();
-    if (conf.error || conf.data?.length !== 1) throw new Error("No se pudo confirmar la tarea de prueba");
+    await crear("terminada", 180, [id1], ["x", "y"]);
+    const tarea = ids["terminada"];
+    const { data: pasos, error } = await e1.from("tarea_pasos").select("id, texto, orden").eq("tarea_id", tarea);
+    if (error) throw error;
+    const marcas = pasos.map(({ id, texto, orden }) => ({ pasoId: id, marcado: true, esperado: { texto, orden, marcadoEn: null } }));
+    const guardado = await e1.rpc("guardar_avance_estudiante", { p_tarea: tarea, p_pasos: marcas });
+    if (guardado.error) throw guardado.error;
+    if (!(await ad.rpc("adquirir_bloqueo_tarea", { p_tarea: tarea })).data) throw new Error("No se obtuvo el bloqueo de prueba");
+    const plazo = await ad.rpc("actualizar_tarea_admin", {
+      p_tarea: tarea, p_descripcion: `${marca} terminada`, p_lugar: "Aula de pruebas",
+      p_vence_en: min(-30), p_pasos: pasos.map(({ id, texto }) => ({ id, texto })), p_responsables: [id1],
+    });
+    if (plazo.error) throw plazo.error;
+    const conf = await e1.rpc("confirmar_tarea_estudiante", { p_tarea: tarea, p_pasos: [] });
+    if (conf.error || conf.data?.estado !== "confirmada") throw new Error("No se pudo confirmar la tarea de prueba");
     // Avance parcial en «por vencer cerca» (1 de 2 pasos).
-    const [p1] = (await e1.from("tarea_pasos").select("id").eq("tarea_id", ids["porvencer-cerca"])).data ?? [];
-    await e1.from("tarea_pasos").update({ marcado_por: id1 }).eq("id", p1.id).select();
+    const [p1] = (await e1.from("tarea_pasos").select("id, orden, texto").eq("tarea_id", ids["porvencer-cerca"])).data ?? [];
+    const avance = await e1.rpc("guardar_avance_estudiante", {
+      p_tarea: ids["porvencer-cerca"],
+      p_pasos: [{ pasoId: p1.id, marcado: true, esperado: { texto: p1.texto, orden: p1.orden, marcadoEn: null } }],
+    });
+    if (avance.error) throw avance.error;
   });
 
   const propias = (ts: TareaVista[]) => ts.filter((t) => t.descripcion.startsWith(marca));

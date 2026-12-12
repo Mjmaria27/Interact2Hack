@@ -32,6 +32,7 @@ const nuevaClave = () => `p${++contador}`;
 const ETIQUETA_CAMPO: Record<string, string> = {
   descripcion: "Descripción",
   lugar: "Lugar",
+  indicacionesAdmin: "Indicaciones del administrador",
   vence: "Vencimiento",
   pasos: "Checklist",
   responsables: "Responsables",
@@ -48,16 +49,19 @@ export function FormularioTarea({
   inicial,
   etiquetaEnvio,
   cancelarHref,
+  permiteIndicaciones = false,
 }: {
   estudiantes: Estudiante[];
   accion: (previo: EstadoFormulario, fd: FormData) => Promise<EstadoFormulario>;
   inicial: ValoresIniciales;
   etiquetaEnvio: string;
   cancelarHref: string;
+  permiteIndicaciones?: boolean;
 }) {
   const [estado, enviar, pendiente] = useActionState(accion, {} as EstadoFormulario);
   const [descripcion, setDescripcion] = useState(inicial.descripcion);
   const [lugar, setLugar] = useState(inicial.lugar);
+  const [indicacionesAdmin, setIndicacionesAdmin] = useState("");
   const [vence, setVence] = useState(inicial.vence);
   const [yaPaso, setYaPaso] = useState(() => esPasado(inicial.vence));
   const [pasos, setPasos] = useState<PasoUI[]>(() =>
@@ -80,7 +84,7 @@ export function FormularioTarea({
   // Foco al resumen de errores cuando aparecen (DESIGN.md §5.4).
   useEffect(() => {
     if (hayErrores) resumen.current?.focus();
-  }, [hayErrores, errores.descripcion, errores.lugar, errores.vence, errores.pasos]);
+  }, [hayErrores, errores.descripcion, errores.lugar, errores.vence, errores.pasos, errores.indicacionesAdmin]);
 
   useEffect(() => {
     if (ultimoPaso.current) {
@@ -95,6 +99,7 @@ export function FormularioTarea({
     const entrada = {
       descripcion,
       lugar,
+      ...(permiteIndicaciones && { indicacionesAdmin }),
       vence,
       pasos: pasos.map((p) => ({ id: p.id, texto: p.texto })),
       responsables: [...seleccion],
@@ -110,6 +115,7 @@ export function FormularioTarea({
     const fd = new FormData();
     fd.set("descripcion", descripcion);
     fd.set("lugar", lugar);
+    if (permiteIndicaciones) fd.set("indicacionesAdmin", indicacionesAdmin);
     fd.set("vence", vence);
     fd.set("pasos", JSON.stringify(entrada.pasos));
     seleccion.forEach((id) => fd.append("responsables", id));
@@ -174,6 +180,20 @@ export function FormularioTarea({
               ayuda="Qué hay que hacer. Es el título que se ve en el tablero."
               error={errores.descripcion}
             />
+            {permiteIndicaciones && (
+              <AreaTexto
+                etiqueta="Indicaciones del administrador"
+                name="indicacionesAdmin"
+                value={indicacionesAdmin}
+                onChange={(e) => {
+                  setIndicacionesAdmin(e.target.value);
+                  corregir("indicacionesAdmin");
+                }}
+                maxLength={LIMITES.indicacionesAdmin}
+                ayuda="Opcionales. Los responsables las verán en el detalle de la tarea."
+                error={errores.indicacionesAdmin}
+              />
+            )}
             <Campo
               etiqueta="Lugar o aula"
               obligatorio

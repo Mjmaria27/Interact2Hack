@@ -40,6 +40,17 @@ Que el administrador cree tareas, las asigne a estudiantes activos, las edite y 
 ## Exclusiones
 Gestión de usuarios (M3), disponibilidad del staff (S1), vista del estudiante (SPEC-07), checklist y confirmación del estudiante (SPEC-08), actualización automática del tablero (S3), filtros (C3), adjuntos (C1, C4), reordenar pasos, y cambios de migraciones.
 
+## Adenda de coordinación con SPEC-08
+
+La entrega original descrita arriba precede a los acuerdos de SPEC-08. Para la siguiente etapa rige el [contrato compartido de ejecución](SPEC-08.md#contrato-compartido-con-spec-06):
+
+- Al crear, el administrador puede escribir indicaciones opcionales de hasta 1000 caracteres. `crear_tarea_con_indicaciones` las guarda con la tarea, los pasos y las asignaciones. `crear_tarea` conserva su firma para las llamadas existentes. El formulario administrativo no escribe `observaciones`, campo reservado al estudiante. Las indicaciones se muestran en el detalle; su edición posterior queda por decidir.
+- Una edición de fecha límite modifica la ventana para establecer un inicio nuevo y el estado calculado con R35. Si la tarea ya empezó válidamente, el cambio conserva la elegibilidad para continuar.
+- Al abrir la edición se toma el bloqueo R18 antes de leer el formulario. `actualizar_tarea_admin` bloquea los perfiles requeridos en orden estable y la tarea antes de validar el bloqueo R18 vigente y mutar las filas hijas. Guarda datos, plazo, checklist y asignaciones en una sola transacción. Elimina el bloqueo R18 al guardar correctamente; ante errores lo conserva para reintentar mientras siga vigente. Si caduca, se vuelve a abrir el editor. Los pasos ya marcados conservan ID, posición, texto y autoría aunque el formulario tuviera datos anteriores al marcado.
+- La migración revoca las escrituras directas de creación y edición de tareas, pasos y asignaciones de la API ordinaria. Conserva la eliminación administrativa de tareas bajo R17/R19. Al reasignar se conserva el inicio válido y el estudiante incorporado puede continuar mientras siga asignado.
+
+Estos cambios están preparados localmente en la migración de SPEC-08. Las pruebas presentadas más abajo corresponden a la entrega original. La verificación con sesiones concurrentes está pendiente en un proyecto Supabase aislado.
+
 ## Resultados de verificación (2 de diciembre de 2026)
 | Verificación | Resultado |
 |---|---|

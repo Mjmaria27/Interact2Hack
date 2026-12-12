@@ -1,0 +1,84 @@
+-- Regresión SQL para PostgreSQL de pruebas con las cuatro migraciones aplicadas.
+-- Ejecutar como propietario de las funciones. No requiere cuentas ni cambia filas.
+begin;
+
+do $$
+declare
+  limite constant timestamptz := '2026-12-11T18:00:00Z';
+  anterior constant timestamptz := limite - interval '1 microsecond';
+  posterior constant timestamptz := limite + interval '1 microsecond';
+begin
+  if has_column_privilege('authenticated', 'public.perfiles', 'auth_id', 'INSERT')
+    or has_column_privilege('authenticated', 'public.perfiles', 'auth_id', 'UPDATE')
+    or has_column_privilege('anon', 'public.perfiles', 'auth_id', 'UPDATE') then
+    raise exception 'La API ordinaria puede vincular o reemplazar la identidad de Auth';
+  end if;
+  if not has_column_privilege('authenticated', 'public.perfiles', 'nombre', 'INSERT')
+    or not has_column_privilege('authenticated', 'public.perfiles', 'disponible', 'UPDATE')
+    or not has_column_privilege('authenticated', 'public.perfiles', 'eliminado_en', 'UPDATE') then
+    raise exception 'La gestión ordinaria de perfiles perdió permisos';
+  end if;
+
+  if has_function_privilege('anon', 'public.guardar_avance_estudiante(uuid,jsonb,jsonb)', 'EXECUTE')
+    or has_function_privilege('anon', 'public.confirmar_tarea_estudiante(uuid,jsonb,jsonb)', 'EXECUTE')
+    or has_function_privilege('anon', 'public.actualizar_tarea_admin(uuid,text,text,timestamptz,jsonb,uuid[])', 'EXECUTE')
+    or has_function_privilege('anon', 'public.crear_tarea_con_indicaciones(text,text,timestamptz,text[],uuid[],text)', 'EXECUTE')
+    or has_function_privilege('authenticated', 'public.spec08_bloquear_perfiles_admin(uuid[])', 'EXECUTE')
+    or has_function_privilege('authenticated', 'public.ejecutar_tarea_estudiante(uuid,jsonb,jsonb,boolean)', 'EXECUTE')
+    or has_function_privilege('authenticated', 'public.spec08_validar_plazo(timestamptz,timestamptz,boolean,timestamptz)', 'EXECUTE')
+    or not has_function_privilege('authenticated', 'public.guardar_avance_estudiante(uuid,jsonb,jsonb)', 'EXECUTE')
+    or not has_function_privilege('authenticated', 'public.confirmar_tarea_estudiante(uuid,jsonb,jsonb)', 'EXECUTE') then
+    raise exception 'Los permisos de ejecución no coinciden con el contrato de SPEC-08';
+  end if;
+  if has_column_privilege('authenticated', 'public.tareas', 'iniciada_en', 'UPDATE')
+    or has_column_privilege('authenticated', 'public.tareas', 'vence_en', 'UPDATE')
+    or has_column_privilege('authenticated', 'public.tareas', 'indicaciones_admin', 'INSERT')
+    or has_column_privilege('authenticated', 'public.tarea_pasos', 'texto', 'UPDATE')
+    or has_table_privilege('authenticated', 'public.tarea_pasos', 'DELETE')
+    or has_table_privilege('authenticated', 'public.tarea_responsables', 'INSERT')
+    or has_table_privilege('authenticated', 'public.tarea_responsables', 'DELETE')
+    or not has_table_privilege('authenticated', 'public.tareas', 'DELETE')
+    or has_column_privilege('authenticated', 'public.tareas', 'iniciada_en', 'INSERT')
+    or has_column_privilege('authenticated', 'public.tareas', 'terminada_en', 'UPDATE')
+    or has_column_privilege('authenticated', 'public.tareas', 'terminada_por', 'UPDATE')
+    or has_column_privilege('authenticated', 'public.tareas', 'observaciones', 'UPDATE')
+    or has_column_privilege('authenticated', 'public.tarea_pasos', 'marcado_por', 'UPDATE')
+    or has_column_privilege('authenticated', 'public.tarea_pasos', 'marcado_en', 'UPDATE')
+    or has_column_privilege('authenticated', 'public.tarea_pasos', 'marcado_por_nombre', 'UPDATE')
+    or has_table_privilege('authenticated', 'public.tarea_pasos', 'TRUNCATE') then
+    raise exception 'Hay una vía de escritura directa fuera de las operaciones de SPEC-08';
+  end if;
+
+  if exists (
+    select 1 from pg_catalog.pg_proc
+    where oid in (
+      'public.guardar_avance_estudiante(uuid,jsonb,jsonb)'::regprocedure,
+      'public.confirmar_tarea_estudiante(uuid,jsonb,jsonb)'::regprocedure,
+      'public.actualizar_tarea_admin(uuid,text,text,timestamptz,jsonb,uuid[])'::regprocedure,
+      'public.crear_tarea_con_indicaciones(text,text,timestamptz,text[],uuid[],text)'::regprocedure,
+      'public.trg_spec08_bloquear_tarea_hija()'::regprocedure
+    )
+    and (not prosecdef or not coalesce(proconfig @> array['search_path=pg_catalog, pg_temp'], false))
+  ) then
+    raise exception 'Una función privilegiada de SPEC-08 carece de search_path protegido';
+  end if;
+
+  perform public.spec08_validar_plazo(limite, null, false, anterior);
+  begin
+    perform public.spec08_validar_plazo(limite, null, false, limite);
+    raise exception 'El instante exacto del límite debe bloquear el inicio';
+  exception when sqlstate 'P0803' then
+    null;
+  end;
+  begin
+    perform public.spec08_validar_plazo(limite, null, true, posterior);
+    raise exception 'La actividad histórica sin inicio acreditado no autoriza continuar';
+  exception when sqlstate 'P0807' then
+    null;
+  end;
+  -- El inicio se acreditó con el plazo anterior. El límite se adelantó después.
+  perform public.spec08_validar_plazo(anterior, limite, true, posterior);
+end;
+$$;
+
+rollback;

@@ -1,6 +1,6 @@
 # PRD · Plataforma de coordinación del staff de Interact2Hack
 
-**Estado:** Borrador v0.4 (Avance 3). **Fecha:** 1 de diciembre de 2026. **Equipo:** María Paula Baca y Carlos Aluisa.
+**Estado:** Borrador v0.4 (Avance 3), con adenda de SPEC-08. **Fecha de la versión base:** 1 de diciembre de 2026. **Equipo:** María Paula Baca y Carlos Aluisa.
 
 **Historial de versiones**
 
@@ -8,12 +8,14 @@
 |---|---|
 | v0.3 | Avance 2 (25 de noviembre de 2026): consolidación de respuestas y supuestos de `docs/cliente/preguntas.md` y decisiones del equipo sobre la revisión de v0.2. |
 | v0.4 | Simplificación editorial: reglas reducidas a una línea verificable, supuestos repetidos consolidados en la sección 8 y referenciados por identificador, y redundancias eliminadas. No agrega ni cambia requisitos, decisiones técnicas ni decisiones del cliente. Se conservan todos los identificadores y la trazabilidad. |
+| v0.4 · Adenda SPEC-08 | Incorpora la aclaración posterior del profesor sobre el vencimiento y los acuerdos del equipo sobre el inicio, cambios de plazo e indicaciones. Conserva los identificadores de la versión base. |
 
-**Fuentes únicas**
+**Fuentes y procedencia**
 - **[DESC]**: `docs/fuentes/descripcion-proyecto.md`.
 - `docs/cliente/preguntas.md`: preguntas y respuestas del cliente del 11 de noviembre (**P-xx**), temas adicionales de la consolidación (**T-x**) y aclaraciones posteriores (**AC-xx**).
+- [Demo del 2 de diciembre y seguimiento de SPEC-08](../cliente/demo-2-dic.md): **[DEMO]** registra las solicitudes del cliente durante la demo; **[PROFESOR]** identifica la aclaración posterior sobre vencimiento; **[EQUIPO]** identifica los acuerdos de implementación de María Paula y Carlos.
 
-**Convención de supuestos.** Todo lo que no proviene de las fuentes es un **supuesto provisional del equipo (S-xx)**, detallado en la sección 8. Una referencia a S-xx indica que esa parte es supuesto, **no aprobación del cliente**. También lo es una restricción que solo se deduce del reparto de funciones de [DESC]. **S-16a es la excepción:** conserva su identificador por trazabilidad, pero está confirmado por [DESC] y no es supuesto. Las preguntas sin respuesta son **puntos abiertos (A-xx)**.
+**Convención de supuestos.** La sección 8 conserva los identificadores **S-xx** y registra si la decisión sigue pendiente, se precisó por el profesor o se acordó dentro del equipo. Un acuerdo académico o de implementación no equivale a aprobación del cliente. Las restricciones deducidas de [DESC] se registran como supuestos salvo confirmación expresa de la fuente, como en S-16a. Las preguntas sin respuesta son **puntos abiertos (A-xx)**.
 
 | Identificador | Qué es |
 |---|---|
@@ -130,7 +132,7 @@ La clasificación es propuesta del equipo: el cliente no respondió qué es indi
 ### Should have
 
 - **S1.** Gestión del estado o disponibilidad del staff por el administrador (p. ej. calamidad) **P-02**, **P-04**.
-- **S2.** Cambio de responsables de una tarea ya asignada, para que otra persona haga una vencida **P-35** (S-07).
+- **S2.** Cambio de responsables de una tarea ya asignada. Una persona incorporada mediante una asignación permitida puede continuar una vencida con inicio válido (R22, R30; P-35, S-07).
 - **S3.** Actualización del tablero sin recargar **P-31** (S-10).
 - **S4.** Historial de tareas terminadas con quién marcó cada paso y hora de finalización **P-32**. La hora de cada paso: S-20.
 
@@ -170,7 +172,7 @@ La clasificación es propuesta del equipo: el cliente no respondió qué es indi
 
 Cada regla es una línea normativa; las referencias S-xx indican la parte que es supuesto provisional. R28 se divide en R28a y R28b.
 
-**D1 · Actividad registrada (S-28).** Existe desde que se guarda correctamente por primera vez un paso marcado (R42). Un cambio nunca guardado no cuenta. Una vez registrada no desaparece aunque se desmarquen pasos, se retiren responsables o se reasigne la tarea.
+**D1 · Actividad registrada (S-28).** Existe desde que se guarda correctamente por primera vez un paso marcado (R42). Un cambio nunca guardado no cuenta. Una vez registrada no desaparece aunque se desmarquen pasos, se retiren responsables o se reasigne la tarea. Para R30, ese primer guardado registra el inicio a nivel de tarea si ocurre estrictamente antes del plazo vigente. Guardar solo observaciones no establece el inicio. Un inicio válido se conserva también si se modifica el plazo [EQUIPO].
 
 **Acceso y cuentas**
 
@@ -185,7 +187,7 @@ Cada regla es una línea normativa; las referencias S-xx indican la parte que es
 - **R6.** Existen tres perfiles: super admin, administrador y estudiante.
 - **R7.** Cada administrador se encarga de un área y «en teoría» todos tienen los mismos privilegios; todos ven y gestionan todas las tareas sin distinguir por área (S-21).
 - **R8.** El super admin puede todo lo que puede un administrador y es el único que crea, edita o elimina cuentas de administrador (S-01).
-- **R9.** El estudiante ve solo su lista de tareas asignadas y su estado **[DESC]**; no ve las de otros ni gestiona tareas o usuarios (S-33); para que otro estudiante haga una tarea vencida, un administrador debe asignársela (R22, R30; S-07).
+- **R9.** El estudiante ve solo su lista de tareas asignadas y su estado **[DESC]**; no ve las de otros ni gestiona tareas o usuarios (S-33). Para ejecutar una tarea vencida necesita una asignación vigente y que la tarea tenga un inicio válido (R22, R30; S-07).
 - **R44.** Siempre existe al menos un super admin y no se puede eliminar al último (S-26).
 - **R47.** Ni administradores ni super admin marcan pasos ni confirman tareas en nombre de un estudiante (S-27).
 
@@ -198,7 +200,7 @@ Cada regla es una línea normativa; las referencias S-xx indican la parte que es
 
 **Tareas**
 
-- **R13.** Toda tarea tiene fecha y hora de vencimiento, descripción (P-10) y checklist ([DESC]); el lugar o aula es dato de la tarea y obligatorio (S-35); el checklist tiene al menos un paso (S-34).
+- **R13.** Toda tarea tiene fecha y hora de vencimiento, descripción (P-10) y checklist ([DESC]); el lugar o aula es dato de la tarea y obligatorio (S-35); el checklist tiene al menos un paso (S-34). El administrador puede incluir indicaciones opcionales al crear la tarea [DEMO]. Se almacenan por separado de las observaciones de ejecución (R27) [EQUIPO].
 - **R14.** El responsable es dato de creación y existe el estado «sin asignar»; se puede guardar una tarea sin responsables para asignarla después (S-23), y su estado se calcula con R35 (sin responsables no implica «sin asignar»; si está vencida o por vencer conserva ese estado y su tarjeta indica «Sin responsables», R39).
 - **R15.** Las tareas son independientes: el estudiante las hace en cualquier orden.
 - **R16.** Las tareas no se clasifican por categoría ni área.
@@ -210,7 +212,7 @@ Cada regla es una línea normativa; las referencias S-xx indican la parte que es
 
 - **R20.** Una tarea se asigna a uno o varios estudiantes, sin responsable principal.
 - **R21.** Los responsables de una tarea comparten un mismo checklist (S-05).
-- **R22.** El administrador puede cambiar los responsables de una tarea no terminada, también vencida; no quita la protección de R17 y el estado se recalcula con R35 (S-07).
+- **R22.** El administrador puede cambiar los responsables de una tarea no terminada, también vencida (S-07). Se conserva la protección de R17, el estado se recalcula con R35 y los nuevos responsables heredan el inicio válido de la tarea (R30) [EQUIPO].
 
 **Ejecución**
 
@@ -218,13 +220,13 @@ Cada regla es una línea normativa; las referencias S-xx indican la parte que es
 - **R24.** Cada paso marcado guarda quién lo marcó y la tarea guarda su hora de finalización; con la hora límite (R13) se consulta si terminó después de vencer, sin calcular ni medir el retraso (W7); la hora de cada paso también se guarda (S-20).
 - **R25.** Una tarea no se termina sola: el estudiante la confirma y solo si todos los pasos están marcados (con varios responsables, R26).
 - **R26.** Con varios responsables basta que uno confirme (S-06).
-- **R27.** Al completar una tarea el estudiante puede escribir observaciones.
+- **R27.** El estudiante puede escribir observaciones opcionales de ejecución y persistirlas al guardar avance o confirmar (R42). Son independientes de las indicaciones del administrador (R13) [EQUIPO].
 - **R28a.** La confirmación del estudiante da la tarea por terminada.
 - **R28b.** El administrador no aprueba las tareas terminadas (S-24).
 - **R29.** Una tarea confirmada no se puede editar, ni por el estudiante ni por el administrador (S-11).
-- **R30.** Una tarea vencida sigue visible y se puede completar después de su hora límite, por su responsable o por quien un administrador le asigne (S-19, S-07).
-- **R42.** Guardar y confirmar son acciones distintas (S-30): «Guardar» registra pasos y observaciones sin terminar la tarea; «Confirmar» guarda el progreso final y la termina (solo con todos los pasos marcados, R25); al guardar, no se pierden los cambios de otro responsable en pasos diferentes.
-- **R43.** Si guardar o confirmar falla, o lo intenta quien ya no es responsable o sobre una tarea ya confirmada (derivado de R9, R22, R29, R46), se muestra un error, se puede reintentar y nunca se muestra como completada; los cambios sin guardar se conservan solo mientras el usuario siga en la pantalla, sin trabajo sin conexión (W9) (S-31).
+- **R30.** Antes del vencimiento, los responsables vigentes pueden ejecutar una tarea abierta. La tarea vencida sigue visible y solo permite guardar cambios o confirmar si al menos un paso se guardó antes de la hora límite [PROFESOR] (R34, S-19). El primer guardado válido establece un inicio persistente y compartido por todos los responsables vigentes, incluidos los incorporados mediante una asignación permitida. Si cambia la hora límite, la nueva fecha rige la posibilidad de iniciar; un inicio ya válido conserva el derecho a continuar aunque se adelante el límite [EQUIPO] (D1, R22, S-07). La tarea terminada se consulta en solo lectura (R29).
+- **R42.** Guardar y confirmar son acciones distintas (S-30): «Guardar» registra pasos y observaciones sin terminar la tarea; «Confirmar» guarda el progreso final y la termina (solo con todos los pasos marcados, R25). Ambas acciones respetan el límite de R30 y registran el inicio si guardan la primera marca válida (D1). Al guardar, se conservan los cambios de otro responsable en pasos diferentes.
+- **R43.** Si falla el guardado o la confirmación, la interfaz informa el motivo y conserva los cambios locales mientras el usuario siga en la pantalla, sin sincronización sin conexión (W9, S-31). El servidor rechaza las escrituras si se perdió la asignación, la tarea ya se confirmó o venció sin inicio válido (R9, R22, R29, R30, R46). Se ofrece reintento para fallos recuperables y solo se muestra éxito tras una operación completada.
 - **R46.** Mientras sea responsable, cada estudiante solo desmarca los pasos que marcó él mismo y solo antes de la confirmación (S-29); los pasos y su autoría se conservan aunque su autor sea reasignado o eliminado; quién corrige un paso marcado por error si su autor ya no está disponible es el punto abierto A-19.
 
 **Estados y vencimientos**
@@ -280,7 +282,7 @@ Decisiones provisionales del equipo; el cliente debe validarlas y **ninguna equi
 | S-04 | Contraseña olvidada restablecida por un administrador (R5); recuperación propia es Could (C5). | P-07 | Pendiente |
 | S-05 | Checklist compartido entre responsables (R21); por eso cada paso registra quién lo marcó. | P-18 | Pendiente (P-18 solo confirma ver quién marcó cada paso) |
 | S-06 | Basta que un responsable confirme (R26). | P-19 | Pendiente |
-| S-07 | El administrador cambia responsables de tareas no terminadas, también vencidas (R22). | P-20, P-35 | Pendiente (P-35 solo dice que otra persona «podría realizarla») |
+| S-07 | El administrador cambia responsables de tareas no terminadas, también vencidas (R22). Una asignación permitida conserva la elegibilidad derivada del inicio válido (R30). | P-20, P-35, [EQUIPO] | Reasignación como supuesto original; continuidad para el nuevo responsable acordada por el equipo. P-35 solo indica que otra persona «podría realizarla». |
 | S-08 | «En ejecución» no exige pasos marcados (R32). v0.2 lo exigía; se cambió porque dejaba tareas asignadas sin estado. | P-24, P-23 | Pendiente (modificado en v0.3) |
 | S-09 | Umbral de «por vencer» de 30 minutos, único para todas las tareas; límites exactos en R33 y R34. | P-49, P-34 | Pendiente (precisado en v0.3) |
 | S-10 | El tablero refleja cambios en máximo 60 s sin recargar. Cifra del equipo, corresponde a S3; de ella depende solo la parte de S3 de CE5, no el cálculo de estados (R34, R35) ni la alerta (R38). | P-31 | Pendiente |
@@ -293,7 +295,7 @@ Decisiones provisionales del equipo; el cliente debe validarlas y **ninguna equi
 | S-16b | La plataforma no incluye chat interno. | — | Pendiente |
 | S-17 | Mecanismo de la restricción de edición simultánea (R18). | P-13 | Pendiente (P-13 confirma la restricción, no el mecanismo) |
 | S-18 | Fechas y horas usan la hora local de Ecuador. | — | Pendiente |
-| S-19 | Completar tareas vencidas después de su hora límite (R30). | P-35 | Pendiente (P-35 solo confirma que sigue visible) |
+| S-19 | La formulación original permitía completar tareas vencidas. R30 ahora exige un paso guardado a tiempo y conserva la visibilidad de la tarea. | P-35, [DEMO], [PROFESOR], [EQUIPO] | P-35 respalda la visibilidad. El profesor precisó la condición y el equipo acordó cómo conservar y compartir el inicio. |
 | S-20 | Se guarda también la hora de cada paso marcado (R24). La hora de finalización sí está respaldada por P-32. | P-18, P-32 | Pendiente |
 | S-21 | Todos los administradores ven y gestionan todas las tareas, sin distinguir por área (R7). | P-01, P-17 | Pendiente (P-01 solo confirma que cada administrador tiene un área) |
 | S-22 | La clasificación MoSCoW de la sección 4 y el subconjunto del Avance 3 (M1, M2, M5 a M12, M15) son propuesta del equipo. | P-46, P-48 | Pendiente |
@@ -305,7 +307,7 @@ Decisiones provisionales del equipo; el cliente debe validarlas y **ninguna equi
 | S-28 | Aplicación de «una tarea en ejecución no se puede borrar» (P-13) como protección de eliminación y definición de actividad registrada (R17). | P-13, P-03 | Pendiente (nuevo en v0.3) |
 | S-29 | Desmarcado solo de pasos propios y conservación de autoría (R46). | P-18 | Pendiente (nuevo en v0.3) |
 | S-30 | Diferencia entre guardar y confirmar y conservación de cambios concurrentes (R42). | [DESC], P-25 | Pendiente (nuevo en v0.3; se valida en A-19) |
-| S-31 | Error, reintento y fallo de operaciones de quien ya no es responsable o de tareas ya confirmadas (R43). | P-40, P-41 | Pendiente (nuevo en v0.3) |
+| S-31 | Error y reintento recuperable; rechazo por pérdida de asignación, tarea confirmada o vencida sin inicio válido (R43, R30). | P-40, P-41, [PROFESOR] | Manejo de errores como supuesto original; el rechazo por vencimiento se deriva de la aclaración del profesor. |
 | S-32 | Tareas no terminadas de un estudiante eliminado: reasignables, con autoría conservada (R45). | P-02, P-03 | Pendiente (nuevo en v0.3) |
 | S-33 | El estudiante solo ve sus tareas asignadas y no gestiona tareas ni usuarios. [DESC] describe su lista de tareas y reparte la gestión entre administradores, sin prohibir expresamente ver otras; ninguna respuesta del cliente lo trata. | — ([DESC]) | Pendiente (nuevo en v0.3) |
 | S-34 | El checklist tiene al menos un paso (R13); el cliente no validó un mínimo. | [DESC], P-10 | Pendiente (nuevo en v0.3) |
@@ -332,13 +334,13 @@ Categoría: **Cliente** (necesita decisión del cliente); **Provisional** (hay s
 | A-11 | ¿Se confirma el adjunto de fotografías como evidencia? («se podría; depende de la base de datos»). (T-8) ¿Se necesitan archivos o imágenes de referencia en la tarea (S-13)? | P-16, P-15 | Adjuntos | Posterior | Baja |
 | A-12 | ¿Hay archivos independientes del logotipo (SVG o PNG)? El brand board en HTML ya permite avanzar. *(Texto original: «Falta recibir la carpeta con la identidad visual del hackathon.»)* | P-43, P-44 | Identidad visual | Cliente (no bloquea) | Media |
 | A-13 | ¿En qué fechas se celebra el hackathon? Sin ellas no se sabe el margen entre la presentación final y el evento. (T-9) ¿Se usa la hora local de Ecuador (S-18)? | — | Hora y calendario | Cliente | Media |
-| A-14 | ¿Quién puede completar una tarea vencida: el responsable original, otra persona asignada por un administrador o ambos? | P-35 | Vencidas, reasignación y disponibilidad | Cliente | Alta |
+| A-14 | ¿Quién puede completar una tarea vencida: el responsable original, otra persona asignada por un administrador o ambos? Para SPEC-08, el equipo acordó que puede continuar cualquier responsable vigente si existe inicio válido (R30). | P-35, [PROFESOR], [EQUIPO] | Vencidas, reasignación y disponibilidad | Cliente (pregunta original); acuerdo del equipo para la entrega | Alta |
 | A-15 | Si una tarea cumple las condiciones de varios estados (p. ej. vencida con pasos marcados o sin responsables), ¿cómo debe verse? Propuesta en S-25. ¿Las tareas por vencer se ordenan de la hora límite más cercana a la más lejana (S-25)? | P-23 | Modelo de estados | Provisional | Media |
 | A-16 | ¿«En ejecución» significa que la tarea tiene responsables y no está terminada, vencida ni por vencer, aunque no tenga pasos marcados (S-08), o solo que ya tiene pasos marcados? *(Texto original: «¿En qué momento pasa una tarea a "en ejecución"?»)* | P-24 | Modelo de estados | Cliente | Alta |
 | A-17 | ¿Qué debe pasar cuando un segundo administrador intenta editar una tarea que otro ya edita? Propuesta en S-17. | P-13 | Edición y eliminación | Provisional | Baja |
 | A-18 | ¿Cada administrador gestiona todas las tareas o solo las de su área? | P-01, P-17 | Perfiles y permisos | Cliente | Alta |
 | A-19 | Con varios responsables, ¿comparten un mismo checklist? ¿Basta que uno confirme? ¿Cada estudiante solo desmarca sus pasos (S-29)? Si un paso se marcó por error y su autor fue reasignado o eliminado, ¿quién lo corrige? Al guardar un responsable, ¿se conservan los cambios de otro en pasos diferentes (S-30)? (T-5) ¿Se puede reabrir o editar una tarea terminada (S-11)? (T-6) ¿El administrador debe aprobar las terminadas (S-24)? | P-18, P-19, P-26, P-27 | Varios responsables y cierre | Cliente | Alta |
-| A-20 | ¿Un administrador puede cambiar los responsables de una tarea asignada? Al vencer, ¿otro estudiante la toma o la asigna un administrador? (T-1) ¿Qué pasa con las tareas de un estudiante que deja el staff o no está disponible (S-02)? (T-2) ¿Un estudiante no disponible queda desactivado o solo marcado (P-04)? ¿Qué pasa con las tareas no terminadas de un estudiante eliminado (S-32)? ¿El estudiante solo ve sus tareas asignadas (S-33)? | P-20, P-35, P-02, P-04 | Vencidas, reasignación y disponibilidad | Cliente | Alta |
+| A-20 | ¿Un administrador puede cambiar los responsables de una tarea asignada? Al vencer, ¿otro estudiante la toma o la asigna un administrador? (T-1) ¿Qué pasa con las tareas de un estudiante que deja el staff o no está disponible (S-02)? (T-2) ¿Un estudiante no disponible queda desactivado o solo marcado (P-04)? ¿Qué pasa con las tareas no terminadas de un estudiante eliminado (S-32)? ¿El estudiante solo ve sus tareas asignadas (S-33)? El contrato SPEC-06/SPEC-08 precisa que una asignación permitida conserva el inicio válido (R22, R30). | P-20, P-35, P-02, P-04, [EQUIPO] | Vencidas, reasignación y disponibilidad | Cliente (resto de preguntas); acuerdo del equipo sobre continuidad | Alta |
 | A-21 | ¿Necesitan medir el tiempo de retraso o descargar reportes de cumplimiento? | P-38, P-47 | Alcance | Posterior | Baja |
 | A-22 | ¿El responsable es obligatorio al crear una tarea o se guarda sin responsable y se asigna después (S-23)? ¿El checklist debe tener al menos un paso (S-34)? ¿El lugar o aula es obligatorio (S-35)? | [DESC], P-23, P-10 | Asignación | Provisional | Media |
 | A-23 | ¿Cuánto retraso es aceptable entre que un estudiante termina una tarea y el administrador lo ve en el tablero? Propuesta en S-10. | P-31 | Tiempo real y conexión | Provisional | Baja |
@@ -360,11 +362,11 @@ Cada regla se relaciona con su origen (P-xx, [DESC], AC-xx o S-xx, y su A-xx si 
 | R6 | Tres perfiles | P-01, [DESC] | Fuente y cliente | E2 | M2 |
 | R7 | Administradores por área, mismos privilegios; acceso a todas las tareas es supuesto | P-01; S-21 (P-01, P-17); A-18 | Cliente y supuesto | E2 | M2 |
 | R8 | El super admin gestiona a los administradores | S-01 (P-01); A-01 | Supuesto | E2 | M3 |
-| R9 | El estudiante ve sus tareas; restricciones derivadas; acceso a vencida por reasignación | [DESC]; S-33 ([DESC]); S-07 (P-20, P-35); A-20 | Fuente y supuesto | E1 | M7 |
+| R9 | El estudiante ve sus tareas; para ejecutar una vencida necesita asignación vigente e inicio válido (R30) | [DESC]; S-33; S-07; A-20; [PROFESOR], [EQUIPO] | Fuente, supuesto y adenda | E1 | M7 |
 | R10 | Se conserva el historial del estudiante eliminado | P-03 | Cliente | E2, E7 | M13 |
 | R11 | El administrador gestiona la disponibilidad | P-02, P-04 | Cliente | E8 | S1 |
 | R12 | Tareas de un estudiante no disponible: reasigna el administrador | S-02 (P-02); A-20 | Supuesto | E8 | S1, S2 |
-| R13 | Datos de la tarea; lugar obligatorio y mínimo un paso son supuestos | [DESC], P-10; S-34, S-35; A-22 | Fuente, cliente y supuesto | E3 | M5 |
+| R13 | Datos de la tarea e indicaciones opcionales separadas de los comentarios del estudiante; lugar obligatorio y mínimo un paso son supuestos | [DESC], P-10; S-34, S-35; A-22; [DEMO], [EQUIPO] | Fuente, cliente, supuesto y acuerdo del equipo | E3 | M5 |
 | R14 | Responsable al crear; «sin asignar»; guardar sin responsables; estado con R35 | [DESC], P-23; S-23, S-25; A-22 | Fuente, cliente y supuesto | E3, E4 | M5, M6 |
 | R15 | Sin dependencias entre tareas | P-11 | Cliente | E3 | W3 |
 | R16 | Sin categorías | P-17 | Cliente | E3 | W1 |
@@ -373,16 +375,16 @@ Cada regla se relaciona con su origen (P-xx, [DESC], AC-xx o S-xx, y su A-xx si 
 | R19 | Terminada: archivada, nadie la borra | P-03, P-32 | Cliente | E3, E7 | M13, M14 |
 | R20 | Uno o varios responsables, sin principal | [DESC], P-22 | Fuente y cliente | E4 | M6, W2 |
 | R21 | Checklist compartido | S-05 (P-18); A-19 | Supuesto | E4 | M6 |
-| R22 | El administrador cambia responsables de tarea no terminada; R17 se mantiene; estado con R35 | S-07 (P-20, P-35), S-25; A-20 | Supuesto | E4 | S2 |
+| R22 | El administrador cambia responsables de tarea no terminada; conserva R17 y el inicio válido; estado con R35 | S-07 (P-20, P-35), S-25; A-20; [EQUIPO] | Supuesto original y acuerdo del equipo | E4 | S2 |
 | R23 | Todos los pasos obligatorios | P-12 | Cliente | E5 | M9 |
 | R24 | Quién marcó cada paso y hora de finalización; hora de cada paso es supuesto | P-18, P-32; S-20; A-24 | Cliente y supuesto | E5, E7 | M10, S4 |
 | R25 | El estudiante confirma, solo con todos los pasos marcados | P-25, P-12 ([DESC] como contexto) | Cliente | E5 | M9 |
 | R26 | Basta que confirme un responsable | S-06 (P-19); A-19 | Supuesto | E5 | M9 |
-| R27 | Observaciones al completar | [DESC] | Fuente | E5 | M8 |
+| R27 | Observaciones de ejecución del estudiante, independientes de las indicaciones administrativas | [DESC], R42; [EQUIPO] | Fuente y acuerdo del equipo | E5 | M8 |
 | R28a | La confirmación del estudiante termina la tarea | P-27 | Cliente | E5 | M9 |
 | R28b | Sin aprobación del administrador | S-24 (P-27); A-19 | Supuesto | E5 | W4 |
 | R29 | Tarea terminada no editable | S-11 (P-26); A-19 | Supuesto | E7 | M13 |
-| R30 | Vencida sigue visible; completarla después es supuesto | P-35; S-19, S-07; A-14, A-20 | Cliente y supuesto | E5 | S2 |
+| R30 | Vencida visible; edición y confirmación tras el plazo solo con inicio válido persistente y compartido | P-35; S-19, S-07; A-14, A-20; [DEMO], [PROFESOR], [EQUIPO] | Visibilidad del cliente, condición del profesor e implementación del equipo | E5 | M8, M9, S2 |
 | R31 | Cinco estados | P-23 | Cliente | E6 | M11 |
 | R32 | «En ejecución» | S-08 (P-24, P-23); A-16 | Supuesto | E6 | M11 |
 | R33 | «Por vencer»: 30 min antes hasta justo antes de la hora límite | S-09 (P-49); A-05 | Supuesto | E6 | M11 |
@@ -394,8 +396,8 @@ Cada regla se relaciona con su origen (P-xx, [DESC], AC-xx o S-xx, y su A-xx si 
 | R39 | Responsable y quién marcó cada paso; «Sin responsables» en cualquier estado | P-18, P-29, P-32; S-25 | Cliente y supuesto | E6, E7 | M10, M12 |
 | R40 | Diseño móvil primero | P-39 | Cliente | E5 | M15 |
 | R41 | Identidad «Señal Neón» como guía; adaptaciones pendientes | P-43, P-44, AC-01; A-10, A-12 | Cliente y aclaración | E9 | M16 |
-| R42 | Guardar y confirmar son distintas; guardar no pierde cambios de otro responsable | [DESC], P-25, P-12; S-30; A-19 | Fuente, cliente y supuesto | E5 | M8, M9 |
-| R43 | Error y reintento; sin sincronización; falla si ya no es responsable o ya se confirmó | S-31 (P-40, P-41); derivado de S-07, S-11, S-29, S-33; A-08 | Supuesto | E5 | M8, M9 |
+| R42 | Acciones separadas, inicio si se guarda la primera marca válida y conservación de cambios de otros responsables | [DESC], P-25, P-12; S-30; A-19; D1, R30; [EQUIPO] | Fuente, cliente, supuesto y acuerdo del equipo | E5 | M8, M9 |
+| R43 | Error y reintento recuperable; sin sincronización; rechazo por pérdida de asignación, confirmación previa o vencimiento sin inicio válido | S-31 (P-40, P-41); R30; A-08; [PROFESOR] | Supuesto y aclaración del profesor | E5 | M8, M9 |
 | R44 | Siempre existe un super admin | P-01; S-26; A-01 | Cliente y supuesto | E2 | M2, M3 |
 | R45 | Tareas no terminadas de un estudiante eliminado: reasignables; estado con R35 | P-03; S-32 (P-02), S-25; A-20 | Cliente y supuesto | E2, E4 | M3, M6, M13 |
 | R46 | Cada estudiante desmarca solo sus pasos; autoría conservada | P-18; S-29; A-19 | Cliente y supuesto | E5 | M8, M10 |

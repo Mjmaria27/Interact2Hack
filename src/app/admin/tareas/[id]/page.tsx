@@ -80,9 +80,12 @@ export default async function DetalleTareaPage({
                   {r.tarea.terminadaPorNombre ? ` · confirmada por ${r.tarea.terminadaPorNombre}` : ""}
                 </p>
               )}
+              {r.tarea.indicacionesAdmin && (
+                <p><strong>Indicaciones del administrador:</strong> {r.tarea.indicacionesAdmin}</p>
+              )}
               {r.tarea.observaciones && (
                 <p className="i2h-meta">
-                  <strong>Observaciones:</strong> {r.tarea.observaciones}
+                  <strong>Observaciones de ejecución:</strong> {r.tarea.observaciones}
                 </p>
               )}
             </section>

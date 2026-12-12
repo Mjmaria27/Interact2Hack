@@ -17,6 +17,8 @@ export default async function EditarTareaPage({ params }: { params: Promise<{ id
   await requerirRol("super_admin", "administrador");
   const { id } = await params;
   const supabase = await crearClienteServidor();
+  // Adquirir primero el bloqueo evita usar una lectura anterior a la edición de otro administrador.
+  const { data: tengo, error: errorBloqueo } = await supabase.rpc("adquirir_bloqueo_tarea", { p_tarea: id });
   const r = await obtenerTarea(supabase, id);
   if (!r.ok && r.noEncontrada) notFound();
 
@@ -26,15 +28,11 @@ export default async function EditarTareaPage({ params }: { params: Promise<{ id
   else if (r.tarea.estado === "terminada") {
     aviso = { titulo: "Esta tarea ya está terminada.", texto: "Una tarea terminada queda archivada y no se puede editar." };
     tarea = null;
-  } else {
-    const { data: tengo } = await supabase.rpc("adquirir_bloqueo_tarea", { p_tarea: id });
-    if (tengo !== true) {
-      aviso = {
-        titulo: "Otro administrador está editando esta tarea.",
-        texto: "No puedes guardar hasta que termine. Vuelve a intentarlo en unos minutos.",
-      };
-      tarea = null;
-    }
+  } else if (tengo !== true) {
+    aviso = errorBloqueo
+      ? { titulo: "No se pudo obtener el bloqueo de edición.", texto: "Vuelve a intentarlo." }
+      : { titulo: "Otro administrador está editando esta tarea.", texto: "Vuelve a intentarlo en unos minutos." };
+    tarea = null;
   }
   const estudiantes = tarea ? await listarEstudiantes(supabase) : [];
 
