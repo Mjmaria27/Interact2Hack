@@ -227,8 +227,10 @@ describe.skipIf(!habilitadas)("SPEC-08: identidad, concurrencia y persistencia",
     expect(guardados.tarea.iniciada_en).toBeTruthy();
     expect(guardados.tarea.terminada_en).toBeNull();
 
-    expect((await admin.rpc("adquirir_bloqueo_tarea", { p_tarea: tarea })).data).toBe(true);
+    const token = (await admin.rpc("gestionar_bloqueo_tarea", { p_operacion: "adquirir", p_tarea: tarea })).data;
+    expect(token).toEqual(expect.any(String));
     const fecha = await admin.rpc("actualizar_tarea_admin", {
+      p_token: token,
       ...edicion(tarea, guardados), p_vence_en: new Date(Date.now() - 3_600_000).toISOString(),
     });
     expect(fecha.error).toBeNull();
@@ -283,8 +285,10 @@ describe.skipIf(!habilitadas)("SPEC-08: identidad, concurrencia y persistencia",
     expect((await ejecutar(estudiante1, tarea, "guardar_avance_estudiante", [cambio(paso, true)])).error).toBeNull();
     const anterior = await estado(tarea);
 
-    expect((await admin.rpc("adquirir_bloqueo_tarea", { p_tarea: tarea })).data).toBe(true);
+    const token = (await admin.rpc("gestionar_bloqueo_tarea", { p_operacion: "adquirir", p_tarea: tarea })).data;
+    expect(token).toEqual(expect.any(String));
     const retiro = await admin.rpc("actualizar_tarea_admin", {
+      p_token: token,
       ...edicion(tarea, anterior), p_responsables: [responsable2.id],
     });
     expect(retiro.error).toBeNull();
@@ -301,34 +305,38 @@ describe.skipIf(!habilitadas)("SPEC-08: identidad, concurrencia y persistencia",
   it("exige R18, rechaza el acceso directo y revierte datos y pasos de una edición inválida", async () => {
     const tarea = await nuevaTarea();
     const inicial = await estado(tarea);
-    const entrada = { ...edicion(tarea, inicial), p_lugar: "Nuevo lugar", p_pasos: [], p_responsables: [responsable2.id] };
+    const entrada = { ...edicion(tarea, inicial), p_lugar: "Nuevo lugar", p_token: null, p_pasos: [], p_responsables: [responsable2.id] };
     expect((await estudiante1.rpc("actualizar_tarea_admin", entrada)).error?.code).toBe("42501");
     expect((await admin.rpc("actualizar_tarea_admin", entrada)).error?.message).toContain("R18");
-    expect((await admin.rpc("adquirir_bloqueo_tarea", { p_tarea: tarea })).data).toBe(true);
-    expect((await admin2.rpc("actualizar_tarea_admin", entrada)).error?.message).toContain("R18");
+    const token = (await admin.rpc("gestionar_bloqueo_tarea", { p_operacion: "adquirir", p_tarea: tarea })).data;
+    expect(token).toEqual(expect.any(String));
+    expect((await admin2.rpc("actualizar_tarea_admin", { ...entrada, p_token: token })).error?.message).toContain("R18");
     expect((await admin.from("tareas").update({ lugar: "Directo" }).eq("id", tarea)).error?.code).toBe("42501");
-    expect((await admin.rpc("actualizar_tarea_admin", entrada)).error?.message).toContain("S-34");
+    expect((await admin.rpc("actualizar_tarea_admin", { ...entrada, p_token: token })).error?.message).toContain("S-34");
     expect(await estado(tarea)).toEqual(inicial);
     const reintento = await admin.rpc("actualizar_tarea_admin", {
-      ...entrada, p_pasos: [{ texto: "Nuevo paso" }],
+      ...entrada, p_token: token, p_pasos: [{ texto: "Nuevo paso" }],
     });
     expect(reintento.error).toBeNull();
     const final = await estado(tarea);
     expect(final.tarea.lugar).toBe("Nuevo lugar");
     expect(final.pasos.map((paso) => paso.texto)).toEqual(["Nuevo paso"]);
     expect(final.asignaciones).toEqual([{ estudiante_id: responsable2.id }]);
-    expect((await admin2.rpc("adquirir_bloqueo_tarea", { p_tarea: tarea })).data).toBe(true);
-    await admin2.rpc("liberar_bloqueo_tarea", { p_tarea: tarea });
+    const siguiente = (await admin2.rpc("gestionar_bloqueo_tarea", { p_operacion: "adquirir", p_tarea: tarea })).data;
+    expect(siguiente).toEqual(expect.any(String));
+    await admin2.rpc("gestionar_bloqueo_tarea", { p_tarea: tarea, p_operacion: "liberar", p_token: siguiente });
   });
 
   it("coordina la edición y el guardado concurrentes sin mezclar fecha, pasos y asignaciones", async () => {
     const tarea = await nuevaTarea(["Uno", "Dos"]);
     const anterior = await estado(tarea);
     const [primero, segundo] = anterior.pasos;
-    expect((await admin.rpc("adquirir_bloqueo_tarea", { p_tarea: tarea })).data).toBe(true);
+    const token = (await admin.rpc("gestionar_bloqueo_tarea", { p_operacion: "adquirir", p_tarea: tarea })).data;
+    expect(token).toEqual(expect.any(String));
     const vence = new Date(Date.now() + 7_200_000).toISOString();
     const [administrativo, estudiante] = await enPar(
       () => admin.rpc("actualizar_tarea_admin", {
+        p_token: token,
         ...edicion(tarea, anterior), p_lugar: "Auditorio", p_vence_en: vence,
         p_pasos: [{ id: segundo.id, texto: "Segundo corregido" }],
         p_responsables: [responsable2.id],
@@ -349,6 +357,36 @@ describe.skipIf(!habilitadas)("SPEC-08: identidad, concurrencia y persistencia",
       expect(final.pasos[0]).toMatchObject({ id: primero.id, texto: "Uno", marcado_por: responsable1.id });
       expect(final.tarea.iniciada_en).toBe(final.pasos[0].marcado_en);
     }
+  });
+
+  it("coordina un editor con bloqueo renovado y la confirmación del estudiante", async () => {
+    const tarea = await nuevaTarea(["Paso"]);
+    const [paso] = (await estado(tarea)).pasos;
+    expect((await ejecutar(estudiante1, tarea, "guardar_avance_estudiante", [cambio(paso, true)])).error).toBeNull();
+    const inicial = await estado(tarea);
+    const tomar = await admin.rpc("gestionar_bloqueo_tarea", { p_tarea: tarea, p_operacion: "adquirir" });
+    expect(tomar.error).toBeNull();
+    expect(tomar.data).toEqual(expect.any(String));
+    const token = tomar.data;
+    const segundaPestana = await admin.rpc("gestionar_bloqueo_tarea", { p_tarea: tarea, p_operacion: "adquirir" });
+    expect(segundaPestana.error).toBeNull();
+    expect(segundaPestana.data).toBeNull();
+    const renovar = await admin.rpc("gestionar_bloqueo_tarea", {
+      p_tarea: tarea, p_operacion: "renovar", p_token: token,
+    });
+    expect(renovar.error).toBeNull();
+    expect(renovar.data).toBe(token);
+    const [edicionAdmin, confirmacion] = await enPar(
+      () => admin.rpc("actualizar_tarea_admin", { ...edicion(tarea, inicial), p_lugar: "Auditorio", p_token: token }),
+      () => ejecutar(estudiante1, tarea, "confirmar_tarea_estudiante"),
+    );
+    expect(confirmacion.error).toBeNull();
+    if (edicionAdmin.error) expect(edicionAdmin.error.message).toContain("R29");
+    const final = await estado(tarea);
+    expect(final.tarea.terminada_por).toBe(responsable1.id);
+    expect(final.tarea.lugar).toBe(edicionAdmin.error ? inicial.tarea.lugar : "Auditorio");
+    expect(final.pasos).toEqual(inicial.pasos);
+    expect(final.tarea.iniciada_en).toBe(inicial.tarea.iniciada_en);
   });
 
   it("revierte por completo un guardado fallido y una confirmación con pasos pendientes", async () => {

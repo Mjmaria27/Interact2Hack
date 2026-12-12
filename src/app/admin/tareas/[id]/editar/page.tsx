@@ -8,17 +8,15 @@ import { requerirRol } from "@/server/auth";
 import { crearClienteServidor } from "@/server/supabase/server";
 import { obtenerTarea } from "@/server/tareas";
 import { listarEstudiantes } from "@/server/tareas-escritura";
-import { actualizarTareaAccion } from "../../actions";
+import { abrirEdicionAccion, actualizarTareaAccion, cancelarEdicionAccion, renovarEdicionAccion } from "../../actions";
 
 export const dynamic = "force-dynamic";
 
-// Editar y reasignar. Al abrir se adquiere el bloqueo de edición (R18, S-17); una tarea terminada no se edita (R29).
+// El formulario adquiere un bloqueo por apertura una vez montado.
 export default async function EditarTareaPage({ params }: { params: Promise<{ id: string }> }) {
   await requerirRol("super_admin", "administrador");
   const { id } = await params;
   const supabase = await crearClienteServidor();
-  // Adquirir primero el bloqueo evita usar una lectura anterior a la edición de otro administrador.
-  const { data: tengo, error: errorBloqueo } = await supabase.rpc("adquirir_bloqueo_tarea", { p_tarea: id });
   const r = await obtenerTarea(supabase, id);
   if (!r.ok && r.noEncontrada) notFound();
 
@@ -27,11 +25,6 @@ export default async function EditarTareaPage({ params }: { params: Promise<{ id
   if (!r.ok) aviso = { titulo: r.mensaje, texto: "Vuelve a intentarlo." };
   else if (r.tarea.estado === "terminada") {
     aviso = { titulo: "Esta tarea ya está terminada.", texto: "Una tarea terminada queda archivada y no se puede editar." };
-    tarea = null;
-  } else if (tengo !== true) {
-    aviso = errorBloqueo
-      ? { titulo: "No se pudo obtener el bloqueo de edición.", texto: "Vuelve a intentarlo." }
-      : { titulo: "Otro administrador está editando esta tarea.", texto: "Vuelve a intentarlo en unos minutos." };
     tarea = null;
   }
   const estudiantes = tarea ? await listarEstudiantes(supabase) : [];
@@ -55,8 +48,14 @@ export default async function EditarTareaPage({ params }: { params: Promise<{ id
         )}
         {tarea && (
           <FormularioTarea
+            key={id}
             estudiantes={estudiantes}
             accion={actualizarTareaAccion.bind(null, id)}
+            edicion={{
+              abrir: abrirEdicionAccion.bind(null, id),
+              renovar: renovarEdicionAccion.bind(null, id),
+              liberar: cancelarEdicionAccion.bind(null, id),
+            }}
             inicial={{
               descripcion: tarea.descripcion,
               lugar: tarea.lugar,
@@ -67,7 +66,7 @@ export default async function EditarTareaPage({ params }: { params: Promise<{ id
                 marcado: p.marcado_por_nombre !== null,
                 marcadoPor: p.marcado_por_nombre,
               })),
-              responsables: tarea.responsableIds,
+              responsables: [...tarea.responsableIds].sort(),
             }}
             etiquetaEnvio="Guardar tarea"
             cancelarHref={`/admin/tareas/${id}`}

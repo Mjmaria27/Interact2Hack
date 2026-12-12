@@ -1,4 +1,6 @@
 import { createRoot } from "react-dom/client";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { FormularioTarea } from "@/components/admin/FormularioTarea";
 import { ChecklistBorrador } from "@/app/estudiante/tareas/[id]/checklist-borrador";
 import type { BaseEjecucion, LecturaEjecucion } from "@/app/estudiante/tareas/[id]/borrador-checklist";
 import type { ResultadoEscritura, SolicitudEscrituraTarea } from "@/domain/ejecucion-tarea";
@@ -33,7 +35,8 @@ Object.assign(window, {
   },
 });
 
-createRoot(document.getElementById("raiz")!).render(
+const raiz = createRoot(document.getElementById("raiz")!);
+raiz.render(
   <div className="estudiante">
     <main className="i2h-pagina estudiante-detalle">
       <h1>Preparar la sala de trabajo</h1>
@@ -49,3 +52,51 @@ createRoot(document.getElementById("raiz")!).render(
     </main>
   </div>,
 );
+
+Object.assign(window, {
+  montarAdmin() {
+    const inicial = {
+      descripcion: "Descripción inicial",
+      lugar: "Aula",
+      vence: "2026-12-30T10:00",
+      pasos: [{ id: base.pasos[0].id, texto: "Abrir la sala" }],
+      responsables: [],
+    };
+    const admin = {
+      actual: inicial,
+      aperturas: 0,
+      renovaciones: [] as string[],
+      liberaciones: [] as string[],
+      envios: [] as FormData[],
+      perdido: false,
+      destino: "",
+    };
+    Object.assign(window, { admin });
+    raiz.render(
+      <AppRouterContext.Provider value={{
+        bfcacheId: "spec08-admin",
+        back() {}, forward() {}, refresh() {}, replace() {}, prefetch() {},
+        push(destino) { admin.destino = destino; },
+      }}>
+        <FormularioTarea
+          inicial={inicial}
+          estudiantes={[]}
+          accion={async (_, fd) => { admin.envios.push(fd); return {}; }}
+          edicion={{
+            abrir: async () => ({ estado: "vigente", token: String(++admin.aperturas), actual: admin.actual }),
+            renovar: async (token) => {
+              admin.renovaciones.push(token);
+              return admin.perdido ? { estado: "perdido" } : { estado: "vigente", token };
+            },
+            liberar: async (token) => {
+              admin.liberaciones.push(token);
+              return { estado: "vigente", token };
+            },
+          }}
+          etiquetaEnvio="Guardar tarea"
+          cancelarHref="/detalle"
+        />
+      </AppRouterContext.Provider>,
+    );
+  },
+});

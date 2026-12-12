@@ -16,7 +16,7 @@ supabase --version
 node --version
 ```
 
-## Ejecutar los 12 casos
+## Ejecutar la integración y las regresiones
 
 Desde la raíz del repositorio:
 
@@ -32,7 +32,7 @@ npx --yes --package=supabase@3.6.0 -c 'node tests/integration/ejecutar-spec08-lo
 
 El lanzador verifica Docker y la CLI, elige puertos libres y crea una red Docker exclusiva enlazada a loopback. Inicia el stack con las tres primeras migraciones y crea por Auth local dos administradores, un superadministrador y tres estudiantes. Genera una contraseña de prueba en memoria y usa solo la clave publicable del stack. Carga sus perfiles y la tarea histórica en el contenedor local mediante [el fixture SQL](../sql/spec-08-fixture-local.sql). La marca histórica se guarda con el esquema anterior, de modo que al aplicar la cuarta migración se preservan la actividad y la autoría y `iniciada_en` queda nulo.
 
-Después aplica la cuarta migración al stack temporal e inicia Vitest con las variables locales y el ID histórico. Los demás casos crean sus propias tareas. En el cierre se intenta detener solo ese stack y retirar su red, también si falla una prueba. El lanzador deja el directorio y los volúmenes para diagnóstico. Si se interrumpe o falla la parada, ejecutar `supabase stop` desde el directorio temporal que indique el lanzador.
+Después aplica la cuarta migración al stack temporal, ejecuta las comprobaciones SQL y lanza los casos de SPEC-08 y las regresiones de usuarios, tablero y administración con el mismo origen local. Los demás casos crean sus propias tareas. En el cierre se intenta detener solo ese stack y retirar su red, también si falla una prueba. El lanzador deja el directorio y los volúmenes para diagnóstico. Si se interrumpe o falla la parada, ejecutar `supabase stop` desde el directorio temporal que indique el lanzador.
 
 La configuración de Vitest y el lanzador funcionan sin `.env.local`, claves de servicio ni enlaces a proyectos hospedados. Para comprobar que se descubren los casos mientras se mantiene la ejecución desactivada:
 
@@ -40,7 +40,7 @@ La configuración de Vitest y el lanzador funcionan sin `.env.local`, claves de 
 SPEC08_TEST_AISLADO=0 node node_modules/vitest/vitest.mjs run --config tests/integration/spec08.vitest.config.mts
 ```
 
-La [regresión SQL complementaria](../sql/spec-08-permisos-y-plazo.sql) comprueba privilegios efectivos, la ruta de búsqueda de las funciones y el instante exacto del vencimiento. Las pruebas con sesiones concurrentes requieren el stack completo con Auth y PostgREST.
+La [regresión SQL complementaria](../sql/spec-08-permisos-y-plazo.sql) comprueba privilegios efectivos, la ruta de búsqueda de las funciones, el instante exacto de vencimiento y la adquisición, renovación y liberación del bloqueo administrativo. Las pruebas con sesiones concurrentes requieren el stack completo con Auth y PostgREST.
 
 ## Alcance administrativo
 

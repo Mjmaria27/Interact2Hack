@@ -58,12 +58,12 @@ describe.skipIf(!configurado)("Supabase: autenticación, RLS e integridad", () =
       p_tarea: tarea,
       p_pasos: [{ pasoId: paso.id, marcado, esperado: { texto: paso.texto, orden: paso.orden, marcadoEn: paso.marcado_en } }],
     });
-  async function editar(c: SupabaseClient, tarea: string, lugar: string, responsables: string[] = []) {
+  async function editar(c: SupabaseClient, tarea: string, lugar: string, responsables: string[] = [], token: string | null = null) {
     const { data, error } = await c.from("tareas").select("descripcion, vence_en").eq("id", tarea).single();
     if (error) throw error;
     return c.rpc("actualizar_tarea_admin", {
       p_tarea: tarea, p_descripcion: data.descripcion, p_vence_en: data.vence_en,
-      p_lugar: lugar, p_responsables: responsables,
+      p_lugar: lugar, p_responsables: responsables, p_token: token,
       p_pasos: (await pasosDe(c, tarea)).map(({ id, texto }) => ({ id, texto })),
     });
   }
@@ -130,8 +130,9 @@ describe.skipIf(!configurado)("Supabase: autenticación, RLS e integridad", () =
     expect(m.data?.estado).toBe("guardada");
     const { data: tarea } = await ad.from("tareas").select("tiene_actividad").eq("id", t).single();
     expect(tarea?.tiene_actividad).toBe(true);
-    expect((await ad.rpc("adquirir_bloqueo_tarea", { p_tarea: t })).data).toBe(true);
-    expect((await editar(ad, t, "Aula de pruebas")).error).toBeNull();
+    const token = (await ad.rpc("gestionar_bloqueo_tarea", { p_operacion: "adquirir", p_tarea: t })).data;
+    expect(token).toEqual(expect.any(String));
+    expect((await editar(ad, t, "Aula de pruebas", [], token)).error).toBeNull();
     expect((await ad.from("tareas").delete().eq("id", t).select()).error).not.toBeNull();
     // La actividad no se puede revertir directamente.
     expect((await ad.from("tareas").update({ tiene_actividad: false }).eq("id", t).select()).error).not.toBeNull();
@@ -174,11 +175,12 @@ describe.skipIf(!configurado)("Supabase: autenticación, RLS e integridad", () =
 
   it("R18: dos administradores no editan la misma tarea a la vez", async () => {
     const t = await nuevaTarea(ad, ["a"]);
-    expect((await ad.rpc("adquirir_bloqueo_tarea", { p_tarea: t })).data).toBe(true);
-    expect((await ad2.rpc("adquirir_bloqueo_tarea", { p_tarea: t })).data).toBe(false);
+    const token = (await ad.rpc("gestionar_bloqueo_tarea", { p_operacion: "adquirir", p_tarea: t })).data;
+    expect(token).toEqual(expect.any(String));
+    expect((await ad2.rpc("gestionar_bloqueo_tarea", { p_operacion: "adquirir", p_tarea: t })).data).toBeNull();
     expect((await editar(ad2, t, "B")).error?.message).toContain("R18");
-    expect((await editar(ad, t, "A")).error).toBeNull();
-    expect((await ad2.rpc("adquirir_bloqueo_tarea", { p_tarea: t })).data).toBe(true);
+    expect((await editar(ad, t, "A", [], token)).error).toBeNull();
+    expect((await ad2.rpc("gestionar_bloqueo_tarea", { p_operacion: "adquirir", p_tarea: t })).data).toEqual(expect.any(String));
   });
 
   it("R44: no se degrada ni da de baja al único super admin", async () => {

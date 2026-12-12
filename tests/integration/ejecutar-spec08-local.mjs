@@ -153,6 +153,11 @@ async function ejecutar() {
     console.log("Creadas las seis cuentas y la tarea histórica. Aplicando SPEC-08 al proyecto temporal.");
     copyFileSync(join(migraciones, etapaFinal), join(destino, etapaFinal));
     comando("supabase", ["migration", "up"]);
+    comando("docker", ["exec", "-i", contenedor, "psql", "-X", "-U", "postgres", "-d", "postgres",
+      "-v", "ON_ERROR_STOP=1"], {
+      entrada: readFileSync(join(repo, "tests", "sql", "spec-08-permisos-y-plazo.sql"), "utf8"),
+    });
+    console.log("Comprobaciones SQL de permisos, plazos y bloqueo administrativo aprobadas.");
     comando(process.execPath, [vitest, "run", "--config", "tests/integration/spec08.vitest.config.mts"], {
       cwd: repo, mostrar: true, env: {
         ...entorno,
@@ -162,6 +167,9 @@ async function ejecutar() {
         SPEC08_TEST_DEMO_PASSWORD: contrasena,
         SPEC08_TEST_ESTUDIANTE_AJENO: cuentas.at(-1),
         SPEC08_TEST_TAREA_HISTORICA_ID: tareaHistorica,
+        NEXT_PUBLIC_SUPABASE_URL: origen,
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: clave,
+        DEMO_PASSWORD: contrasena,
       },
     });
   } finally {

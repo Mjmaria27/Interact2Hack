@@ -1,5 +1,5 @@
 -- Regresión SQL para PostgreSQL de pruebas con las cuatro migraciones aplicadas.
--- Ejecutar como propietario de las funciones. No requiere cuentas ni cambia filas.
+-- Ejecutar en el proyecto Docker desechable después de cargar el fixture.
 begin;
 
 do $$
@@ -21,7 +21,9 @@ begin
 
   if has_function_privilege('anon', 'public.guardar_avance_estudiante(uuid,jsonb,jsonb)', 'EXECUTE')
     or has_function_privilege('anon', 'public.confirmar_tarea_estudiante(uuid,jsonb,jsonb)', 'EXECUTE')
-    or has_function_privilege('anon', 'public.actualizar_tarea_admin(uuid,text,text,timestamptz,jsonb,uuid[])', 'EXECUTE')
+    or has_function_privilege('anon', 'public.actualizar_tarea_admin(uuid,text,text,timestamptz,jsonb,uuid[],uuid)', 'EXECUTE')
+    or has_function_privilege('anon', 'public.gestionar_bloqueo_tarea(uuid,text,uuid)', 'EXECUTE')
+    or has_column_privilege('authenticated', 'public.tarea_bloqueos', 'token', 'SELECT')
     or has_function_privilege('anon', 'public.crear_tarea_con_indicaciones(text,text,timestamptz,text[],uuid[],text)', 'EXECUTE')
     or has_function_privilege('authenticated', 'public.spec08_bloquear_perfiles_admin(uuid[])', 'EXECUTE')
     or has_function_privilege('authenticated', 'public.ejecutar_tarea_estudiante(uuid,jsonb,jsonb,boolean)', 'EXECUTE')
@@ -54,7 +56,8 @@ begin
     where oid in (
       'public.guardar_avance_estudiante(uuid,jsonb,jsonb)'::regprocedure,
       'public.confirmar_tarea_estudiante(uuid,jsonb,jsonb)'::regprocedure,
-      'public.actualizar_tarea_admin(uuid,text,text,timestamptz,jsonb,uuid[])'::regprocedure,
+      'public.actualizar_tarea_admin(uuid,text,text,timestamptz,jsonb,uuid[],uuid)'::regprocedure,
+      'public.gestionar_bloqueo_tarea(uuid,text,uuid)'::regprocedure,
       'public.crear_tarea_con_indicaciones(text,text,timestamptz,text[],uuid[],text)'::regprocedure,
       'public.trg_spec08_bloquear_tarea_hija()'::regprocedure
     )
@@ -78,6 +81,77 @@ begin
   end;
   -- El inicio se acreditó con el plazo anterior. El límite se adelantó después.
   perform public.spec08_validar_plazo(anterior, limite, true, posterior);
+  if not public.spec08_bloqueo_vigente(limite, anterior)
+    or public.spec08_bloqueo_vigente(limite, limite)
+    or public.spec08_bloqueo_vigente(limite, posterior) then
+    raise exception 'El bloqueo debe caducar en el instante exacto del límite';
+  end if;
+end;
+$$;
+
+do $$
+declare
+  auth_admin uuid;
+  auth_admin2 uuid;
+  tarea uuid;
+  token uuid;
+  siguiente uuid;
+  vencimiento_anterior timestamptz;
+  vence_tarea timestamptz := clock_timestamp() + interval '1 day';
+begin
+  select id into strict auth_admin from auth.users where email = 'admin@interact2hack.test';
+  select id into strict auth_admin2 from auth.users where email = 'admin2@interact2hack.test';
+  perform set_config('request.jwt.claim.sub', auth_admin::text, true);
+  tarea := public.crear_tarea('Prueba de bloqueo renovable', 'Aula', vence_tarea, array['Paso'], '{}');
+  token := public.gestionar_bloqueo_tarea(tarea, 'adquirir');
+  if token is null or public.gestionar_bloqueo_tarea(tarea, 'adquirir') is not null then
+    raise exception 'Dos aperturas de una cuenta no pueden coexistir';
+  end if;
+
+  -- Acorta el tiempo restante sin dormir para comprobar la ampliación real.
+  vencimiento_anterior := clock_timestamp() + interval '1 minute';
+  update public.tarea_bloqueos set expira_en = vencimiento_anterior where tarea_id = tarea;
+  if public.gestionar_bloqueo_tarea(tarea, 'renovar', token) is distinct from token then
+    raise exception 'No se pudo renovar el bloqueo';
+  end if;
+  if (select expira_en from public.tarea_bloqueos where tarea_id = tarea) <= vencimiento_anterior then
+    raise exception 'La renovación no amplió el bloqueo';
+  end if;
+  if public.actualizar_tarea_admin(tarea, 'Edición renovada', 'Aula', vence_tarea,
+      '[{"texto":"Paso"}]', '{}', token) is distinct from tarea then
+    raise exception 'El bloqueo renovado no permitió guardar';
+  end if;
+  token := public.gestionar_bloqueo_tarea(tarea, 'adquirir');
+
+  update public.tarea_bloqueos set expira_en = clock_timestamp() where tarea_id = tarea;
+  if public.gestionar_bloqueo_tarea(tarea, 'renovar', token) is not null then
+    raise exception 'Un bloqueo caducado se renovó';
+  end if;
+  perform set_config('request.jwt.claim.sub', auth_admin2::text, true);
+  siguiente := public.gestionar_bloqueo_tarea(tarea, 'adquirir');
+  if siguiente is null or siguiente = token then
+    raise exception 'El segundo administrador no obtuvo un token nuevo tras la caducidad';
+  end if;
+  if public.gestionar_bloqueo_tarea(tarea, 'renovar', token) is not null
+    or public.gestionar_bloqueo_tarea(tarea, 'liberar', token) is not null then
+    raise exception 'El token antiguo renovó o liberó el bloqueo nuevo';
+  end if;
+  begin
+    perform public.actualizar_tarea_admin(tarea, 'Edición obsoleta', 'Aula', vence_tarea,
+      '[{"texto":"Paso"}]', '{}', token);
+    raise exception 'El token antiguo permitió guardar';
+  exception when sqlstate 'P0818' then
+    null;
+  end;
+  perform set_config('request.jwt.claim.sub', auth_admin::text, true);
+  if public.gestionar_bloqueo_tarea(tarea, 'renovar', siguiente) is not null
+    or public.gestionar_bloqueo_tarea(tarea, 'liberar', siguiente) is not null then
+    raise exception 'El token vigente funcionó con otro perfil';
+  end if;
+  perform set_config('request.jwt.claim.sub', auth_admin2::text, true);
+  if public.gestionar_bloqueo_tarea(tarea, 'liberar', siguiente) is distinct from siguiente then
+    raise exception 'El editor vigente no pudo liberar su bloqueo';
+  end if;
 end;
 $$;
 

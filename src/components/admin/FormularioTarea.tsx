@@ -1,7 +1,8 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
-import type { EstadoFormulario } from "@/app/admin/tareas/actions";
+import { useRouter } from "next/navigation";
+import type { abrirEdicionAccion, EstadoFormulario, renovarEdicionAccion } from "@/app/admin/tareas/actions";
 import { Alerta } from "@/components/ui/Alerta";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
 import { AreaTexto, Campo } from "@/components/ui/Campo";
@@ -50,6 +51,7 @@ export function FormularioTarea({
   etiquetaEnvio,
   cancelarHref,
   permiteIndicaciones = false,
+  edicion,
 }: {
   estudiantes: Estudiante[];
   accion: (previo: EstadoFormulario, fd: FormData) => Promise<EstadoFormulario>;
@@ -57,7 +59,13 @@ export function FormularioTarea({
   etiquetaEnvio: string;
   cancelarHref: string;
   permiteIndicaciones?: boolean;
+  edicion?: {
+    abrir: () => ReturnType<typeof abrirEdicionAccion>;
+    renovar: (token: string) => ReturnType<typeof renovarEdicionAccion>;
+    liberar: (token: string) => ReturnType<typeof renovarEdicionAccion>;
+  };
 }) {
+  const router = useRouter();
   const [estado, enviar, pendiente] = useActionState(accion, {} as EstadoFormulario);
   const [descripcion, setDescripcion] = useState(inicial.descripcion);
   const [lugar, setLugar] = useState(inicial.lugar);
@@ -72,6 +80,116 @@ export function FormularioTarea({
   const [erroresCliente, setErroresCliente] = useState<Record<string, string> | null>(null);
   const resumen = useRef<HTMLDivElement>(null);
   const ultimoPaso = useRef<string | null>(null);
+  const [base, setBase] = useState(inicial);
+  const [token, setToken] = useState<string>();
+  const [versionActual, setVersionActual] = useState<ValoresIniciales>();
+  const [borradorAnterior, setBorradorAnterior] = useState<ValoresIniciales>();
+  const [verificando, setVerificando] = useState(Boolean(edicion));
+  const [avisoBloqueo, setAvisoBloqueo] = useState("");
+  const [estadoRevisado, setEstadoRevisado] = useState<EstadoFormulario>();
+  const apertura = useRef<ReturnType<typeof abrirEdicionAccion> | null>(null);
+  const inicialDeApertura = useRef(inicial);
+  const abrirInicial = useRef(edicion?.abrir);
+  const abrir = edicion?.abrir;
+  const renovar = edicion?.renovar;
+  const perdidoAlGuardar = estado.bloqueoPerdido && estadoRevisado !== estado;
+  const puedeGuardar = !edicion || Boolean(token && !versionActual && !perdidoAlGuardar && !verificando);
+
+  useEffect(() => {
+    if (!abrirInicial.current) return;
+    let activo = true;
+    apertura.current ??= abrirInicial.current();
+    apertura.current.then((resultado) => {
+      if (!activo) return;
+      if (resultado.estado === "vigente") {
+        setToken(resultado.token);
+        if (JSON.stringify(resultado.actual) !== JSON.stringify(inicialDeApertura.current)) setVersionActual(resultado.actual);
+      } else {
+        setAvisoBloqueo("No se pudo reservar la edición. La tarea puede estar ocupada o cerrada.");
+      }
+    }).catch(() => {
+      if (activo) setAvisoBloqueo("No se pudo comprobar el bloqueo de edición.");
+    }).finally(() => {
+      if (activo) setVerificando(false);
+    });
+    return () => { activo = false; };
+  }, []);
+
+  useEffect(() => {
+    if (!renovar || !token || perdidoAlGuardar) return;
+    let activo = true;
+    let enCurso = false;
+    async function comprobar() {
+      if (enCurso || document.visibilityState !== "visible" || !renovar || !token) return;
+      enCurso = true;
+      try {
+        const resultado = await renovar(token);
+        if (activo && resultado.estado === "perdido") {
+          setToken(undefined);
+          setVersionActual(undefined);
+          setAvisoBloqueo("Se perdió el bloqueo de edición. Tus cambios siguen en el formulario.");
+        }
+      } catch {
+        // Se vuelve a intentar en el siguiente intervalo o al regresar a la pestaña.
+      } finally {
+        enCurso = false;
+      }
+    }
+    const intervalo = window.setInterval(comprobar, 60_000);
+    document.addEventListener("visibilitychange", comprobar);
+    return () => {
+      activo = false;
+      window.clearInterval(intervalo);
+      document.removeEventListener("visibilitychange", comprobar);
+    };
+  }, [renovar, token, perdidoAlGuardar]);
+
+  async function recuperar() {
+    if (!abrir || verificando) return;
+    setVerificando(true);
+    try {
+      const resultado = await abrir();
+      if (resultado.estado === "vigente") {
+        setToken(resultado.token);
+        setEstadoRevisado(estado);
+        setVersionActual(JSON.stringify(resultado.actual) === JSON.stringify(base) ? undefined : resultado.actual);
+        setAvisoBloqueo("");
+      } else {
+        setAvisoBloqueo("No se pudo recuperar la edición. La tarea puede estar ocupada o cerrada. Tu borrador se conserva.");
+      }
+    } catch {
+      setAvisoBloqueo("No se pudo comprobar el bloqueo. Tu borrador se conserva.");
+    } finally {
+      setVerificando(false);
+    }
+  }
+
+  function cargarVersionActual() {
+    if (!versionActual) return;
+    setBorradorAnterior({ descripcion, lugar, vence, pasos, responsables: [...seleccion] });
+    setDescripcion(versionActual.descripcion);
+    setLugar(versionActual.lugar);
+    setVence(versionActual.vence);
+    setYaPaso(esPasado(versionActual.vence));
+    setPasos(versionActual.pasos.map((paso) => ({ ...paso, clave: nuevaClave() })));
+    setSeleccion(new Set(versionActual.responsables));
+    setBase(versionActual);
+    setVersionActual(undefined);
+    setErroresCliente(null);
+  }
+
+  async function cancelarEdicion() {
+    setVerificando(true);
+    try {
+      const primera = token ? null : await apertura.current;
+      const actual = token ?? (primera?.estado === "vigente" ? primera.token : undefined);
+      if (actual) await edicion?.liberar(actual);
+    } catch {
+      // Si la conexión falla, PostgreSQL deja caducar el bloqueo.
+    } finally {
+      router.push(cancelarHref);
+    }
+  }
 
   // Un error desaparece en cuanto se edita su campo; se recalcula al enviar.
   const [corregidos, setCorregidos] = useState<Set<string>>(new Set());
@@ -96,6 +214,7 @@ export function FormularioTarea({
 
   function alEnviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!puedeGuardar || pendiente) return;
     const entrada = {
       descripcion,
       lugar,
@@ -118,6 +237,7 @@ export function FormularioTarea({
     if (permiteIndicaciones) fd.set("indicacionesAdmin", indicacionesAdmin);
     fd.set("vence", vence);
     fd.set("pasos", JSON.stringify(entrada.pasos));
+    if (token) fd.set("tokenBloqueo", token);
     seleccion.forEach((id) => fd.append("responsables", id));
     startTransition(() => enviar(fd));
   }
@@ -138,6 +258,29 @@ export function FormularioTarea({
 
   return (
     <form onSubmit={alEnviar} noValidate className="i2h-formulario" aria-label="Formulario de tarea">
+      {edicion && verificando && <p role="status">Comprobando el bloqueo de edición…</p>}
+      {edicion && !verificando && (!token || perdidoAlGuardar) && (
+        <Alerta tipo="error" titulo="Edición sin bloqueo"
+          accion={<Boton variante="secundario" type="button" onClick={recuperar}>Recuperar edición</Boton>}>
+          {avisoBloqueo || "Tus cambios siguen en el formulario. Recupera la edición para poder guardar."}
+        </Alerta>
+      )}
+      {versionActual && (
+        <Alerta tipo="info" titulo="La tarea cambió desde que abriste el editor"
+          accion={<Boton variante="secundario" type="button" onClick={cargarVersionActual}>Cargar versión actual</Boton>}>
+          Carga la versión actual y vuelve a aplicar los cambios que correspondan. Tu borrador quedará disponible para consultar.
+        </Alerta>
+      )}
+      {borradorAnterior && (
+        <details>
+          <summary>Borrador anterior</summary>
+          <p><strong>Descripción:</strong> {borradorAnterior.descripcion}</p>
+          <p><strong>Lugar:</strong> {borradorAnterior.lugar}</p>
+          <p><strong>Vencimiento:</strong> {borradorAnterior.vence}</p>
+          <ol>{borradorAnterior.pasos.map((paso, indice) => <li key={indice}>{paso.texto}</li>)}</ol>
+          <p><strong>Responsables:</strong> {borradorAnterior.responsables.map((id) => estudiantes.find((e) => e.id === id)?.nombre ?? id).join(", ")}</p>
+        </details>
+      )}
       {(hayErrores || estado.mensaje) && (
         <div ref={resumen} tabIndex={-1} className="i2h-errores" role="alert">
           {estado.mensaje && !hayErrores ? (
@@ -356,12 +499,14 @@ export function FormularioTarea({
       </div>
 
       <div className="i2h-form-acciones">
-        <Boton variante="primario" type="submit" disabled={pendiente}>
+        <Boton variante="primario" type="submit" disabled={pendiente || !puedeGuardar}>
           {pendiente ? "Guardando…" : etiquetaEnvio}
         </Boton>
-        <BotonEnlace href={cancelarHref} variante="secundario">
-          Cancelar
-        </BotonEnlace>
+        {edicion ? (
+          <Boton variante="secundario" type="button" disabled={pendiente || verificando} onClick={cancelarEdicion}>Cancelar</Boton>
+        ) : (
+          <BotonEnlace href={cancelarHref} variante="secundario">Cancelar</BotonEnlace>
+        )}
       </div>
     </form>
   );

@@ -32,24 +32,24 @@ describe("Escrituras administrativas", () => {
 
   it("edita con una sola llamada que incluye fecha, pasos y responsables", async () => {
     fetchSimulado.mockResolvedValueOnce(Response.json(id));
-    await expect(actualizarTarea(supabase, id, datos)).resolves.toMatchObject({ ok: true });
+    await expect(actualizarTarea(supabase, id, datos, id)).resolves.toMatchObject({ ok: true });
     expect(fetchSimulado).toHaveBeenCalledTimes(1);
     const [url, opciones] = fetchSimulado.mock.calls[0];
     expect(new URL(String(url)).pathname).toBe("/rest/v1/rpc/actualizar_tarea_admin");
     expect(JSON.parse(String(opciones?.body))).toEqual({
       p_tarea: id, p_descripcion: datos.descripcion, p_lugar: datos.lugar, p_vence_en: datos.venceEn,
-      p_pasos: datos.pasos, p_responsables: datos.responsables,
+      p_pasos: datos.pasos, p_responsables: datos.responsables, p_token: id,
     });
   });
 
   it.each([
     ["55P03", "lock not available", "bloqueada"],
-    ["P0001", "El bloqueo de edición está ocupado o caducó (R18)", "bloqueada"],
+    ["P0818", "El bloqueo de edición está ocupado o caducó (R18)", "bloqueo_perdido"],
     ["P0001", "Una tarea terminada no se puede editar (R29)", "terminada"],
     ["42501", "Solo un administrador puede gestionar tareas", "permiso"],
   ])("mapea el rechazo %s sin hacer escrituras adicionales", async (code, message, codigo) => {
     fetchSimulado.mockResolvedValueOnce(Response.json({ code, message }, { status: 400 }));
-    await expect(actualizarTarea(supabase, id, datos)).resolves.toMatchObject({ ok: false, codigo });
+    await expect(actualizarTarea(supabase, id, datos, id)).resolves.toMatchObject({ ok: false, codigo });
     expect(fetchSimulado).toHaveBeenCalledTimes(1);
   });
 });

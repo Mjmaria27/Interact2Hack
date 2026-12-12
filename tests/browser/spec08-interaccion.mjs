@@ -188,6 +188,49 @@ try {
   assert.equal(await texto("Preparar el material · Marcar"), true);
   assert.equal(await evaluar("document.querySelectorAll('input[type=checkbox]').length"), 0);
   console.log("SPEC-08: guardado, conflicto y recuperación, confirmación, vencimiento, teclado y anchos 320/360 aprobados.");
+
+  await evaluar(`(() => {
+    const setIntervalReal = window.setInterval;
+    window.setInterval = (fn, ms) => {
+      if (ms === 60000) window.renovarBloqueo = fn;
+      return setIntervalReal(fn, ms);
+    };
+    window.pestanaVisible = true;
+    Object.defineProperty(document, "visibilityState", { get: () => pestanaVisible ? "visible" : "hidden" });
+    montarAdmin();
+  })()`);
+  await hasta(() => evaluar(`${boton("Guardar tarea")}?.disabled === false`), "El editor no obtuvo el primer bloqueo.");
+  await evaluar(`(() => {
+    const campo = document.querySelector('[name="descripcion"]');
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(campo, "Cambios sin guardar");
+    campo.dispatchEvent(new Event("input", { bubbles: true }));
+  })()`);
+  // Seis intervalos de un minuto simulados sin esperar con el navegador abierto.
+  for (let minuto = 1; minuto <= 6; minuto++) {
+    await evaluar("renovarBloqueo(); undefined");
+    await hasta(() => evaluar(`admin.renovaciones.length === ${minuto}`), "No se renovó el bloqueo visible.");
+  }
+  await evaluar("pestanaVisible = false; renovarBloqueo(); undefined");
+  assert.equal(await evaluar("admin.renovaciones.length"), 6);
+  await clic("Guardar tarea");
+  await hasta(() => evaluar("admin.envios[0]?.get('tokenBloqueo') === '1'"), "No se envió el bloqueo renovado.");
+  await evaluar(`pestanaVisible = true; admin.perdido = true; document.dispatchEvent(new Event("visibilitychange"))`);
+  await hasta(() => texto("Se perdió el bloqueo de edición"), "No se informó la pérdida del bloqueo.");
+  assert.equal(await evaluar("document.querySelector('[name=descripcion]').value"), "Cambios sin guardar");
+  assert.equal(await evaluar(`${boton("Guardar tarea")}.disabled`), true);
+  await evaluar(`admin.perdido = false; admin.actual = {...admin.actual, descripcion: "Cambio de otro administrador"}`);
+  await clic("Recuperar edición");
+  await hasta(() => texto("La tarea cambió desde que abriste el editor"), "No se detectó la versión actual.");
+  assert.equal(await evaluar("admin.envios.length"), 1);
+  assert.equal(await evaluar("document.querySelector('[name=descripcion]').value"), "Cambios sin guardar");
+  await clic("Cargar versión actual");
+  assert.equal(await evaluar("document.querySelector('[name=descripcion]').value"), "Cambio de otro administrador");
+  await evaluar("document.querySelector('summary').click()");
+  assert.equal(await texto("Cambios sin guardar"), true);
+  await clic("Cancelar");
+  await hasta(() => evaluar("admin.destino === '/detalle'"), "Cancelar no volvió al detalle.");
+  assert.deepEqual(await evaluar("admin.liberaciones"), ["2"]);
+  console.log("S-17: renovación visible durante seis minutos simulados, pérdida, recuperación y cancelación aprobadas.");
 } finally {
   socket?.close();
   chrome.kill();

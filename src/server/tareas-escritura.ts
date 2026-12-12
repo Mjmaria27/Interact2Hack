@@ -8,7 +8,7 @@ export type Estudiante = { id: string; nombre: string; disponible: boolean };
 
 export type ResultadoEscritura<T = undefined> =
   | { ok: true; datos: T }
-  | { ok: false; mensaje: string; codigo: "bloqueada" | "terminada" | "permiso" | "datos" | "desconocido" };
+  | { ok: false; mensaje: string; codigo: "bloqueada" | "bloqueo_perdido" | "terminada" | "permiso" | "datos" | "desconocido" };
 
 /** Traduce los mensajes de las reglas de la base de datos a textos claros para el administrador. */
 export function traducirError(mensaje: string | undefined): { mensaje: string; codigo: Extract<ResultadoEscritura, { ok: false }>["codigo"] } {
@@ -29,6 +29,9 @@ export function traducirError(mensaje: string | undefined): { mensaje: string; c
 }
 
 const fallo = (e: { message?: string; code?: string } | null | undefined): Extract<ResultadoEscritura, { ok: false }> => {
+  if (e?.code === "P0818") {
+    return { ok: false, codigo: "bloqueo_perdido", mensaje: "Tu borrador sigue aquí. Recupera la edición antes de guardar." };
+  }
   if (e?.code === "55P03" || e?.code === "40P01") {
     return { ok: false, codigo: "bloqueada", mensaje: "Hay otra operación activa. Vuelve a intentar el guardado completo." };
   }
@@ -71,6 +74,7 @@ export async function actualizarTarea(
   supabase: SupabaseClient,
   id: string,
   d: DatosTarea,
+  token: string | null,
 ): Promise<ResultadoEscritura> {
   const { data, error } = await supabase.rpc("actualizar_tarea_admin", {
     p_tarea: id,
@@ -79,9 +83,27 @@ export async function actualizarTarea(
     p_vence_en: d.venceEn,
     p_pasos: d.pasos,
     p_responsables: d.responsables,
+    p_token: token,
   });
   if (error || typeof data !== "string" || data.toLowerCase() !== id.toLowerCase()) return fallo(error);
   return { ok: true, datos: undefined };
+}
+
+export async function gestionarBloqueoTarea(
+  supabase: SupabaseClient,
+  id: string,
+  operacion: "adquirir" | "renovar" | "liberar",
+  token: string | null = null,
+) {
+  const { data, error } = await supabase.rpc("gestionar_bloqueo_tarea", {
+    p_tarea: id,
+    p_operacion: operacion,
+    p_token: token,
+  });
+  if (error?.code === "42501") return { estado: "perdido" } as const;
+  if (error) return { estado: "error" } as const;
+  if (typeof data !== "string") return { estado: "perdido" } as const;
+  return { estado: "vigente", token: data } as const;
 }
 
 /** Elimina una tarea. La base de datos rechaza las que tienen responsables, actividad o están terminadas (R17, R19). */

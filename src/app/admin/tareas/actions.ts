@@ -2,14 +2,18 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { ValoresIniciales } from "@/components/admin/FormularioTarea";
+import { isoADatetimeLocal } from "@/domain/formato";
 import { validarTarea } from "@/domain/tarea-form";
 import { requerirRol } from "@/server/auth";
 import { crearClienteServidor } from "@/server/supabase/server";
-import { actualizarTarea, crearTarea, eliminarTarea } from "@/server/tareas-escritura";
+import { actualizarTarea, crearTarea, eliminarTarea, gestionarBloqueoTarea } from "@/server/tareas-escritura";
+import { obtenerTarea } from "@/server/tareas";
 
 export type EstadoFormulario = {
   errores?: Record<string, string>;
   mensaje?: string;
+  bloqueoPerdido?: boolean;
   /** Valores enviados, para no perder lo escrito cuando el servidor rechaza la operación. */
   valores?: { descripcion: string; lugar: string; vence: string };
 };
@@ -56,13 +60,50 @@ export async function actualizarTareaAccion(id: string, _previo: EstadoFormulari
   const v = validarTarea(entrada);
   if (!v.ok) return { errores: v.errores, valores };
 
-  const r = await actualizarTarea(await crearClienteServidor(), id, v.datos);
-  if (!r.ok) return { mensaje: r.mensaje, valores };
+  const token = String(fd.get("tokenBloqueo") ?? "");
+  if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(token)) {
+    return { mensaje: "Recupera el bloqueo de edición antes de guardar.", bloqueoPerdido: true, valores };
+  }
+  const r = await actualizarTarea(await crearClienteServidor(), id, v.datos, token);
+  if (!r.ok) return { mensaje: r.mensaje, bloqueoPerdido: r.codigo === "bloqueo_perdido", valores };
   revalidatePath("/admin");
   revalidatePath(`/admin/tareas/${id}`);
   revalidatePath("/estudiante");
   revalidatePath(`/estudiante/tareas/${id}`);
   redirect(`/admin/tareas/${id}?aviso=guardada`);
+}
+
+export async function abrirEdicionAccion(id: string) {
+  const supabase = await crearClienteServidor();
+  const bloqueo = await gestionarBloqueoTarea(supabase, id, "adquirir");
+  if (bloqueo.estado !== "vigente") return bloqueo;
+  const lectura = await obtenerTarea(supabase, id);
+  if (!lectura.ok || lectura.tarea.estado === "terminada") {
+    await gestionarBloqueoTarea(supabase, id, "liberar", bloqueo.token);
+    return { estado: "error" } as const;
+  }
+  const tarea = lectura.tarea;
+  const actual: ValoresIniciales = {
+    descripcion: tarea.descripcion,
+    lugar: tarea.lugar,
+    vence: isoADatetimeLocal(tarea.venceEn),
+    pasos: tarea.pasos.map((p) => ({
+      id: p.id,
+      texto: p.texto,
+      marcado: p.marcado_por_nombre !== null,
+      marcadoPor: p.marcado_por_nombre,
+    })),
+    responsables: [...tarea.responsableIds].sort(),
+  };
+  return { ...bloqueo, actual };
+}
+
+export async function renovarEdicionAccion(id: string, token: string) {
+  return gestionarBloqueoTarea(await crearClienteServidor(), id, "renovar", token);
+}
+
+export async function cancelarEdicionAccion(id: string, token: string) {
+  return gestionarBloqueoTarea(await crearClienteServidor(), id, "liberar", token);
 }
 
 /** Eliminar (R17, R19): la base de datos decide; si rechaza, se vuelve al detalle con el motivo. */

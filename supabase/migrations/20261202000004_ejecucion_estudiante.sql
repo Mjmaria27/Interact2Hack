@@ -370,6 +370,64 @@ end;
 $$;
 revoke all on function public.spec08_bloquear_perfiles_admin(uuid[]) from public, anon, authenticated;
 
+alter table public.tarea_bloqueos add column token uuid;
+revoke select on public.tarea_bloqueos from public, anon, authenticated;
+grant select (tarea_id, perfil_id, expira_en) on public.tarea_bloqueos to authenticated;
+drop function public.adquirir_bloqueo_tarea(uuid);
+drop function public.liberar_bloqueo_tarea(uuid);
+
+create function public.spec08_bloqueo_vigente(p_expira timestamptz, p_instante timestamptz)
+returns boolean language sql immutable strict set search_path = pg_catalog, pg_temp as $$
+  select p_expira > p_instante
+$$;
+revoke all on function public.spec08_bloqueo_vigente(timestamptz, timestamptz)
+  from public, anon, authenticated;
+
+create function public.gestionar_bloqueo_tarea(p_tarea uuid, p_operacion text, p_token uuid default null)
+returns uuid language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+declare
+  actor uuid;
+  cierre timestamptz;
+  bloqueo public.tarea_bloqueos%rowtype;
+  instante timestamptz;
+  nuevo uuid;
+begin
+  actor := public.spec08_bloquear_perfiles_admin('{}');
+  select terminada_en into cierre from public.tareas where id = p_tarea for update nowait;
+  if not found or cierre is not null then return null; end if;
+
+  select * into bloqueo from public.tarea_bloqueos where tarea_id = p_tarea for update nowait;
+  instante := clock_timestamp();
+  if p_operacion = 'adquirir' and p_token is null then
+    -- Las filas legadas, sin token, se sustituyen al abrir el nuevo editor.
+    if bloqueo.token is not null and public.spec08_bloqueo_vigente(bloqueo.expira_en, instante) then
+      return null;
+    end if;
+    nuevo := gen_random_uuid();
+    insert into public.tarea_bloqueos (tarea_id, perfil_id, expira_en, token)
+      values (p_tarea, actor, instante + interval '5 minutes', nuevo)
+    on conflict (tarea_id) do update set perfil_id = excluded.perfil_id,
+      expira_en = excluded.expira_en, token = excluded.token;
+    return nuevo;
+  end if;
+
+  if p_token is null or bloqueo.token is distinct from p_token or bloqueo.perfil_id is distinct from actor
+    or not public.spec08_bloqueo_vigente(bloqueo.expira_en, instante) then
+    return null;
+  end if;
+  if p_operacion = 'renovar' then
+    update public.tarea_bloqueos set expira_en = instante + interval '5 minutes' where tarea_id = p_tarea;
+  elsif p_operacion = 'liberar' then
+    delete from public.tarea_bloqueos where tarea_id = p_tarea;
+  else
+    return null;
+  end if;
+  return p_token;
+end;
+$$;
+revoke all on function public.gestionar_bloqueo_tarea(uuid, text, uuid) from public, anon, authenticated;
+grant execute on function public.gestionar_bloqueo_tarea(uuid, text, uuid) to authenticated;
+
 create function public.crear_tarea_con_indicaciones(
   p_descripcion text, p_lugar text, p_vence_en timestamptz, p_pasos text[],
   p_responsables uuid[] default '{}', p_indicaciones_admin text default null
@@ -412,7 +470,7 @@ $$;
 
 create function public.actualizar_tarea_admin(
   p_tarea uuid, p_descripcion text, p_lugar text, p_vence_en timestamptz,
-  p_pasos jsonb, p_responsables uuid[]
+  p_pasos jsonb, p_responsables uuid[], p_token uuid
 ) returns uuid
 language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
 declare
@@ -432,8 +490,9 @@ begin
   end if;
 
   select * into bloqueo from public.tarea_bloqueos where tarea_id = p_tarea for update nowait;
-  if not found or bloqueo.perfil_id <> actor or bloqueo.expira_en <= clock_timestamp() then
-    raise exception 'El bloqueo de edición está ocupado o caducó (R18)';
+  if not found or p_token is null or bloqueo.token is distinct from p_token or bloqueo.perfil_id <> actor
+    or not public.spec08_bloqueo_vigente(bloqueo.expira_en, clock_timestamp()) then
+    raise sqlstate 'P0818' using message = 'El bloqueo de edición está ocupado o caducó (R18)';
   end if;
   if p_vence_en is null or not isfinite(p_vence_en) then
     raise exception 'El vencimiento debe ser una fecha válida';
@@ -491,10 +550,10 @@ end;
 $$;
 
 revoke all on function public.crear_tarea_con_indicaciones(text, text, timestamptz, text[], uuid[], text),
-  public.actualizar_tarea_admin(uuid, text, text, timestamptz, jsonb, uuid[]),
+  public.actualizar_tarea_admin(uuid, text, text, timestamptz, jsonb, uuid[], uuid),
   public.crear_tarea(text, text, timestamptz, text[], uuid[]) from public, anon, authenticated;
 grant execute on function public.crear_tarea_con_indicaciones(text, text, timestamptz, text[], uuid[], text),
-  public.actualizar_tarea_admin(uuid, text, text, timestamptz, jsonb, uuid[]),
+  public.actualizar_tarea_admin(uuid, text, text, timestamptz, jsonb, uuid[], uuid),
   public.crear_tarea(text, text, timestamptz, text[], uuid[]) to authenticated;
 
 -- No permitir que el cliente descomponga la edición en escrituras independientes.

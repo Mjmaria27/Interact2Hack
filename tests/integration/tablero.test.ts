@@ -59,8 +59,10 @@ describe.skipIf(!configurado)("Tablero: estados, prioridades y permisos (Supabas
     const marcas = pasos.map(({ id, texto, orden }) => ({ pasoId: id, marcado: true, esperado: { texto, orden, marcadoEn: null } }));
     const guardado = await e1.rpc("guardar_avance_estudiante", { p_tarea: tarea, p_pasos: marcas });
     if (guardado.error) throw guardado.error;
-    if (!(await ad.rpc("adquirir_bloqueo_tarea", { p_tarea: tarea })).data) throw new Error("No se obtuvo el bloqueo de prueba");
+    const token = (await ad.rpc("gestionar_bloqueo_tarea", { p_operacion: "adquirir", p_tarea: tarea })).data;
+    if (!token) throw new Error("No se obtuvo el bloqueo de prueba");
     const plazo = await ad.rpc("actualizar_tarea_admin", {
+      p_token: token,
       p_tarea: tarea, p_descripcion: `${marca} terminada`, p_lugar: "Aula de pruebas",
       p_vence_en: min(-30), p_pasos: pasos.map(({ id, texto }) => ({ id, texto })), p_responsables: [id1],
     });

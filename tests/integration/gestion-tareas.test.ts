@@ -40,9 +40,9 @@ describe.skipIf(!configurado)("Gestión de tareas: crear, asignar, editar y elim
     return r.datos.id;
   }
   async function editar(cliente: SupabaseClient, id: string, d: DatosTarea) {
-    const bloqueo = await cliente.rpc("adquirir_bloqueo_tarea", { p_tarea: id });
-    expect(bloqueo.data).toBe(true);
-    return actualizarTarea(cliente, id, d);
+    const bloqueo = await cliente.rpc("gestionar_bloqueo_tarea", { p_operacion: "adquirir", p_tarea: id });
+    expect(bloqueo.data).toEqual(expect.any(String));
+    return actualizarTarea(cliente, id, d, bloqueo.data);
   }
 
   beforeAll(async () => {
@@ -92,7 +92,7 @@ describe.skipIf(!configurado)("Gestión de tareas: crear, asignar, editar y elim
     expect(c.ok).toBe(false);
     const id = await crear("ajena");
     aBorrar.push(id);
-    const ed = await actualizarTarea(e1, id, datos("editada por estudiante"));
+    const ed = await actualizarTarea(e1, id, datos("editada por estudiante"), null);
     expect(ed.ok).toBe(false);
     const del = await eliminarTarea(e1, id);
     expect(del.ok).toBe(false);
@@ -131,12 +131,12 @@ describe.skipIf(!configurado)("Gestión de tareas: crear, asignar, editar y elim
   it("R18: con el bloqueo de otro administrador no se puede guardar", async () => {
     const id = await crear("bloqueada");
     aBorrar.push(id);
-    const tomado = await ad.rpc("adquirir_bloqueo_tarea", { p_tarea: id });
-    expect(tomado.data).toBe(true);
-    const r = await actualizarTarea(ad2, id, datos("intento de admin2"));
+    const tomado = await ad.rpc("gestionar_bloqueo_tarea", { p_operacion: "adquirir", p_tarea: id });
+    expect(tomado.data).toEqual(expect.any(String));
+    const r = await actualizarTarea(ad2, id, datos("intento de admin2"), tomado.data);
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.codigo).toBe("bloqueada");
-    await ad.rpc("liberar_bloqueo_tarea", { p_tarea: id });
+    if (!r.ok) expect(r.codigo).toBe("bloqueo_perdido");
+    await ad.rpc("gestionar_bloqueo_tarea", { p_tarea: id, p_operacion: "liberar", p_token: tomado.data });
     expect((await editar(ad2, id, datos("ahora sí"))).ok).toBe(true);
   });
 
@@ -195,7 +195,7 @@ describe.skipIf(!configurado)("Gestión de tareas: crear, asignar, editar y elim
       p_tarea: id, p_pasos: [{ pasoId: p.id, marcado: true, esperado: { texto: p.texto, orden: p.orden, marcadoEn: null } }],
     });
     expect(conf.data?.estado).toBe("confirmada");
-    const ed = await actualizarTarea(ad, id, datos("tarde"));
+    const ed = await actualizarTarea(ad, id, datos("tarde"), null);
     expect(ed.ok === false && ed.codigo).toBe("terminada");
     expect((await eliminarTarea(ad, id)).ok).toBe(false);
   });
