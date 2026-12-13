@@ -2,7 +2,7 @@
 
 **Issue:** [#14](https://github.com/Mjmaria27/Interact2Hack/issues/14) · **Rama:** `feat/spec-08-student-checklist` · **Dependencias:** SPEC-03, SPEC-04, SPEC-05, SPEC-06 y SPEC-07.
 
-**Estado:** el borrador está conectado a las operaciones de servidor de guardar y confirmar. La migración `20261202000004_ejecucion_estudiante.sql` fue validada en Supabase local desechable y queda pendiente de despliegue. Sin el esquema de ejecución, los controles de escritura permanecen deshabilitados.
+**Estado:** desarrollo validado en el commit `342bef9` del PR #26. El borrador está conectado a las operaciones de servidor de guardar y confirmar. La migración `20261202000004_ejecucion_estudiante.sql` se aplicó y verificó en Supabase local desechable y sigue pendiente en Supabase compartido. Sin el esquema de ejecución, los controles de escritura permanecen deshabilitados.
 
 ## Fuentes y alcance
 
@@ -45,8 +45,14 @@ La propuesta conservadora es distinguir **inicio histórico no verificable** de 
 - Unitarias: cambios de pasos y observaciones, permisos, antes del límite y en el límite exacto, inicio válido tras adelantar la fecha y tratamiento de la evidencia histórica insuficiente.
 - Integración aislada: primera marca y rollback, dos responsables concurrentes, pérdida de asignación, cambios de plazo durante el guardado, rechazo de escrituras directas y cierre sin cambios parciales. Probar guardar antes del límite, desmarcar todos los pasos propios después de vencer, comprobar que el inicio permanece y completar y confirmar de nuevo. Verificar que el tablero sigue agrupando por R35 y presenta por separado los dos tipos de texto.
 
+### Resultados de la validación final
+
+- **Pruebas automatizadas:** 154 unitarias, 13 casos de integración SPEC-08 y 27 pruebas de regresión aprobadas. También pasaron TypeScript, ESLint y la [regresión SQL de permisos y límites](../../tests/sql/spec-08-permisos-y-plazo.sql). La [suite de integración](../../tests/integration/SPEC-08.md) se ejecutó en un Supabase local desechable con las migraciones 01–04.
+- **Chrome con respuestas ficticias:** la [prueba de interacción](../../tests/browser/spec08-interaccion.mjs) verificó el borrador, la recuperación ante conflictos, el diálogo de confirmación y la navegación por teclado a 320 y 360 px. Se ejecuta con `node tests/browser/spec08-interaccion.mjs` y `SPEC08_CHROME` apuntando al ejecutable.
+- **Demo de extremo a extremo en Chrome:** el 13 de diciembre de 2026 se probó Next.js conectado a Supabase local con dos cuentas ficticias. El administrador inició sesión, creó una tarea con pasos e indicaciones y la asignó al estudiante. El estudiante inició sesión, abrió su asignación, marcó los pasos y guardó una observación. Tras recargar, las marcas y el texto seguían guardados. Después confirmó la tarea, que quedó en solo lectura. El administrador comprobó que aparecía en «Terminadas» y que el detalle mostraba las indicaciones y la observación por separado.
+
 ### Dependencia de despliegue con SPEC-06
 
 El guardado de SPEC-06 llama a `actualizar_tarea_admin`. La RPC valida sesión, rol, token de la apertura, vigencia de R18 y tarea abierta. Toma perfiles por ID y luego tarea y bloqueo de edición, y conserva el avance existente. Una colisión rechaza el envío para reintentar la operación completa. Guardar y confirmar del estudiante solo compiten por los bloqueos de fila durante la escritura. La creación usa `crear_tarea_con_indicaciones`, que añade las instrucciones administrativas dentro de la transacción. La adenda de [SPEC-06](SPEC-06.md#adenda-de-coordinación-con-spec-08) documenta la renovación y la recuperación del editor.
 
-En un proyecto aislado, aplicar las migraciones base y luego la nueva. Ejecutar [la regresión SQL de permisos y límites](../../tests/sql/spec-08-permisos-y-plazo.sql) y la [suite de integración](../../tests/integration/SPEC-08.md). Los 12 casos del stack local pasaron. La [prueba de interacción](../../tests/browser/spec08-interaccion.mjs) usa respuestas ficticias para comprobar el borrador y el diálogo en Chrome a 320 y 360 px; se ejecuta con `node tests/browser/spec08-interaccion.mjs` y `SPEC08_CHROME` apuntando al ejecutable. El despliegue de la migración y la comprobación del flujo contra el entorno desplegado siguen pendientes.
+Antes de aplicar la migración 04 en Supabase compartido, se requiere un respaldo real restaurado y verificado en un entorno aislado. Sobre esa copia se debe ensayar la migración y comprobar la integridad de los datos, los permisos y el flujo de ambos roles. La aplicación de la migración debe coordinarse con la actualización de la aplicación por el cambio de RPC y permisos de SPEC-06. El despliegue y las pruebas de humo posteriores siguen pendientes.
