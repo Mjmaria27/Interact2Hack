@@ -32,6 +32,7 @@ export function ChecklistBorrador({ tareaId, titulo, inicial, escribirAction, co
   const [plazoAlcanzado, setPlazoAlcanzado] = useState<string | null>(null);
   const envio = useRef(false);
   const dialogo = useRef<HTMLDialogElement>(null);
+  const acciones = useRef<HTMLDivElement>(null);
   const cierre = useRef<HTMLDivElement>(null);
   const id = useId();
 
@@ -42,17 +43,6 @@ export function ChecklistBorrador({ tareaId, titulo, inicial, escribirAction, co
     : observaciones !== (base.observaciones ?? "");
   const sinGuardar = borrador.sinGuardar || observacionesEditadas || conflictos.size > 0;
   const estadoEscritura = resultado?.estado;
-  // La acción ya revalidó la bandeja y el detalle. Una lectura histórica
-  // de una tarea terminada nunca constituye una confirmación nueva.
-  useEffect(() => {
-    if (estadoEscritura !== "confirmada" && estadoEscritura !== "guardada") return;
-    const temporizador = window.setTimeout(() => {
-      setResultado(null);
-      if (estadoEscritura === "confirmada") router.replace("/estudiante");
-    }, 3000);
-    return () => window.clearTimeout(temporizador);
-  }, [estadoEscritura, router]);
-
   const requiereRevision = requiereRevisarProgreso(estadoEscritura);
   const bloqueo = base.bloqueo ?? (inicial.bloqueo === "terminada" ? "terminada" : null);
   const respuesta = resultado ? presentarResultadoEscritura(resultado) : null;
@@ -82,6 +72,12 @@ export function ChecklistBorrador({ tareaId, titulo, inicial, escribirAction, co
 
   useEffect(() => {
     if (estadoEscritura && bloqueoPorResultado(estadoEscritura)) cierre.current?.focus();
+    if (estadoEscritura !== "guardada" && estadoEscritura !== "confirmada") return;
+    const elemento = estadoEscritura === "guardada" ? acciones.current : cierre.current;
+    const mantenerVisible = () => elemento?.scrollIntoView({ block: "nearest" });
+    mantenerVisible();
+    window.addEventListener("resize", mantenerVisible);
+    return () => window.removeEventListener("resize", mantenerVisible);
   }, [estadoEscritura]);
 
   function ejecutar(operacion: NonNullable<typeof pendiente>, tarea: () => Promise<void>) {
@@ -170,11 +166,11 @@ export function ChecklistBorrador({ tareaId, titulo, inicial, escribirAction, co
   const consultarDisponible = requiereRevision || bloqueo === "vencida_sin_inicio"
     || bloqueo === "inicio_no_verificable" || (bloqueo === "terminada" && resultado?.estado === "terminada");
   const aviso = estadoEscritura === "confirmada"
-    ? <div ref={cierre} tabIndex={-1} role="status" className="celebracion">
-        <span aria-hidden="true">🎉 </span>¡Tarea completada! Buen trabajo.
+    ? <div ref={cierre} tabIndex={-1}>
+        <AvisoExito celebrar alTerminar={() => router.replace("/estudiante")}>
+          ¡Tarea completada! Buen trabajo.
+        </AvisoExito>
       </div>
-    : respuesta?.tipo === "exito"
-    ? <div ref={cierre} tabIndex={-1}><AvisoExito>{respuesta.mensaje}</AvisoExito></div>
     : (respuesta?.tipo === "error" || bloqueoVisible) && (
       <div ref={cierre} tabIndex={-1}>
         <Alerta tipo={respuesta ? "error" : "info"}>{respuesta?.mensaje ?? bloqueoVisible}</Alerta>
@@ -254,7 +250,10 @@ export function ChecklistBorrador({ tareaId, titulo, inicial, escribirAction, co
               </div>
             </div>
           )}
-          <div className="estudiante-bloque acciones-pasos">
+          {estadoEscritura === "guardada" && (
+            <AvisoExito alTerminar={() => setResultado(null)}>Avance guardado</AvisoExito>
+          )}
+          <div ref={acciones} className="estudiante-bloque acciones-pasos">
             <div>
               <Boton id={`${id}-guardar`} variante={sinGuardar ? "primario" : "secundario"} disabled={pendiente !== null}
                 bloqueadoPorMotivo={motivoComun ?? (!sinGuardar ? "No hay cambios que guardar." : undefined)}

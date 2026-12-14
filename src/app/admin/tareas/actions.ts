@@ -12,6 +12,7 @@ import { actualizarTarea, crearTarea, eliminarTarea, gestionarBloqueoTarea } fro
 import { obtenerTarea } from "@/server/tareas";
 
 export type EstadoFormulario = {
+  destino?: string;
   errores?: Record<string, string>;
   mensaje?: string;
   bloqueoPerdido?: boolean;
@@ -51,7 +52,7 @@ export async function crearTareaAccion(_previo: EstadoFormulario, fd: FormData):
   if (!r.ok) return { mensaje: r.mensaje, valores };
   revalidatePath("/admin");
   revalidatePath("/estudiante");
-  redirect("/admin?aviso=creada");
+  return { destino: "/admin" };
 }
 
 /** Editar y reasignar (R18, R22). La RPC exige el bloqueo vigente adquirido al abrir la edición. */
@@ -81,7 +82,7 @@ export async function actualizarTareaAccion(id: string, lista: boolean, _previo:
   revalidatePath(`/admin/tareas/${id}`);
   revalidatePath("/estudiante");
   revalidatePath(`/estudiante/tareas/${id}`);
-  redirect(`/admin/tareas/${id}?aviso=guardada${lista ? "&desde=tareas" : ""}`);
+  return { destino: "/admin/tareas/" + id + (lista ? "?desde=tareas" : "") };
 }
 
 export async function abrirEdicionAccion(id: string) {

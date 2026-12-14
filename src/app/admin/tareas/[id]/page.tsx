@@ -22,11 +22,11 @@ export default async function DetalleTareaPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ aviso?: string; error?: string; desde?: string }>;
+  searchParams: Promise<{ error?: string; desde?: string }>;
 }) {
   await requerirRol("super_admin", "administrador");
   const { id } = await params;
-  const { aviso, error, desde } = await searchParams;
+  const { error, desde } = await searchParams;
   const lista = desde === "tareas";
   const ahora = new Date();
   const r = await obtenerTarea(await crearClienteServidor(), id, ahora);
@@ -35,8 +35,8 @@ export default async function DetalleTareaPage({
   return (
     <>
       <EncabezadoAdmin desdeTareas={lista} />
-      {aviso === "guardada" && <AvisoTemporal mensaje="Tarea guardada" />}
       <main id="contenido" className="i2h-pagina i2h-pagina--ancha">
+        {r.ok && !error && <AvisoTemporal destino={"/admin/tareas/" + id + (lista ? "?desde=tareas" : "")} />}
         <div className="i2h-titulo-pagina">
           <div>
             <h1>Detalle de tarea</h1>

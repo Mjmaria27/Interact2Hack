@@ -3,20 +3,19 @@ import { AvisoTemporal } from "@/components/admin/AvisoTemporal";
 import { BarraAdmin } from "@/components/admin/BarraAdmin";
 import { GestionTareas } from "@/components/admin/GestionTareas";
 import { ResumenInteractivo } from "@/components/admin/ResumenInteractivo";
-import { Alerta } from "@/components/ui/Alerta";
+import { Alerta, AvisoExito } from "@/components/ui/Alerta";
 import { requerirRol } from "@/server/auth";
 import { crearClienteServidor } from "@/server/supabase/server";
 import { obtenerTablero } from "@/server/tareas";
 import { listarEstudiantes } from "@/server/tareas-escritura";
 import { formatearFechaHora } from "@/domain/formato";
 
-const AVISOS: Record<string, string> = { creada: "Tarea creada", eliminada: "Tarea eliminada" };
 export default async function AdminPage({
   searchParams,
 }: {
   searchParams: Promise<{ aviso?: string; vista?: string; estado?: string }>;
 }) {
-  const perfil = await requerirRol("super_admin", "administrador");
+  await requerirRol("super_admin", "administrador");
   const { aviso, vista, estado } = await searchParams;
   const personas = vista === "estudiantes";
   const db = await crearClienteServidor();
@@ -40,9 +39,10 @@ export default async function AdminPage({
     : [];
   return (
     <>
-      <BarraAdmin activo={vista ?? "tablero"} nombre={perfil.nombre} />
-      {aviso && AVISOS[aviso] && <AvisoTemporal mensaje={AVISOS[aviso]} />}
+      <BarraAdmin activo={vista ?? "tablero"} />
       <main id="contenido">
+        {resultado.ok && !vista && <AvisoTemporal destino="/admin" />}
+        {aviso === "eliminada" && <AvisoExito>Tarea eliminada</AvisoExito>}
         <div className="top">
           <div>
             <div className="eyebrow">ADMINISTRACIÓN / STAFF</div>

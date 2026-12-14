@@ -524,17 +524,49 @@ textarea.i2h-entrada {
   color: var(--i2h-st-vencida);
 }
 .i2h-exito {
-  position: fixed;
-  left: 50%;
-  bottom: var(--i2h-space-5);
-  z-index: 20;
-  max-width: calc(100% - var(--i2h-space-6));
-  padding: var(--i2h-space-3) var(--i2h-space-5);
-  transform: translateX(-50%);
-  background: var(--i2h-fb-exito);
-  color: var(--i2h-ink);
-  font-size: 0.875rem;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 10px 14px;
+  margin: 0 0 12px;
+  border: 1px solid #a46cfb;
+  border-radius: 14px;
+  background: #201330;
+  color: #fbf8ff;
+  font-size: 0.9375rem;
+  line-height: 1.4;
   font-weight: 600;
+  scroll-margin-block: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-bottom));
+}
+.i2h-check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  color: #101007;
+  background: #70f526;
+  border-radius: 50%;
+  font-weight: 900;
+}
+.i2h-confeti {
+  font-size: 1.35rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .i2h-exito { animation: aviso-exito 3s ease both; }
+  .i2h-confeti { animation: confeti 600ms ease-out; }
+}
+@keyframes aviso-exito {
+  0%, 100% { opacity: 0; transform: translateY(3px); }
+  7%, 92% { opacity: 1; transform: translateY(0); }
+}
+@keyframes confeti {
+  from { transform: scale(.6) rotate(-20deg); }
+  55% { transform: scale(1.18) rotate(10deg); }
+  to { transform: scale(1); }
 }
 
 /* ===== Indicadores del tablero (§5.7) ===== */
