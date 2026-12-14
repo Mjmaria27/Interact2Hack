@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { datetimeLocalAIso } from "./formato";
 
-export const LIMITES = { descripcion: 500, lugar: 200, paso: 300, pasos: 50, responsables: 50 } as const;
+export const LIMITES = { descripcion: 500, lugar: 200, indicacionesAdmin: 1000, paso: 300, pasos: 50, responsables: 50 } as const;
 
 const texto = (max: number) =>
   z
@@ -23,6 +23,7 @@ export type PasoForm = z.infer<typeof paso>;
 const esquema = z.object({
   descripcion: texto(LIMITES.descripcion),
   lugar: texto(LIMITES.lugar),
+  indicacionesAdmin: z.string().trim().max(LIMITES.indicacionesAdmin, "Máximo 1000 caracteres.").optional(),
   /** «YYYY-MM-DDTHH:mm» en hora de Ecuador (S-18). */
   vence: z
     .string()
@@ -37,6 +38,7 @@ export type EntradaTarea = z.input<typeof esquema>;
 export type DatosTarea = {
   descripcion: string;
   lugar: string;
+  indicacionesAdmin?: string;
   venceEn: string;
   /** Pasos no vacíos, en orden. */
   pasos: PasoForm[];
@@ -71,6 +73,7 @@ export function validarTarea(entrada: unknown): ResultadoValidacion {
     datos: {
       descripcion: r.data.descripcion,
       lugar: r.data.lugar,
+      ...(r.data.indicacionesAdmin && { indicacionesAdmin: r.data.indicacionesAdmin }),
       venceEn: datetimeLocalAIso(r.data.vence)!,
       pasos,
       responsables: [...new Set(r.data.responsables)],

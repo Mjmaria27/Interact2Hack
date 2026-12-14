@@ -25,6 +25,7 @@ export default async function NuevaTareaPage() {
           accion={crearTareaAccion}
           inicial={{ descripcion: "", lugar: "", vence: "", pasos: [], responsables: [] }}
           etiquetaEnvio="Crear tarea"
+          permiteIndicaciones
           cancelarHref="/admin"
         />
       </main>

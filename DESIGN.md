@@ -4,7 +4,7 @@
 **Fecha:** 25 de noviembre de 2026  
 **Equipo:** María Paula Baca y Carlos Aluisa  
 **Producto:** Plataforma de coordinación del staff de Interact2Hack  
-**PRD:** `docs/prd/PRD.md` v0.3  
+**PRD:** `docs/prd/PRD.md` v0.4, incluida la adenda de SPEC-08\
 **Propósito:** Referencia visual definitiva para el Avance 2. Define los tokens, los componentes, las reglas de accesibilidad y los criterios verificables que guían el desarrollo de la interfaz.
 
 ---
@@ -16,7 +16,7 @@ Cada decisión lleva una marca de origen:
 | Marca | Significado |
 |---|---|
 | **[BB]** | Viene del brand board «Señal Neón» v1.0 (`docs/diseno/Interact2Hack-Brandboard.html`). Se aplica sin cambios. |
-| **[PRD]** | Viene de un requisito, regla o supuesto del PRD v0.3 (citado como R-xx, S-xx, CE-xx, etc.). |
+| **[PRD]** | Viene de un requisito, regla o supuesto del PRD (citado como R-xx, S-xx, CE-xx, etc.). La procedencia específica se registra en el PRD. |
 | **[EQUIPO]** | Propuesta del equipo de diseño. El cliente no la ha validado. |
 | **[SD-02]** | Adaptación de marca pendiente de validación del cliente (A-10). |
 | **[SD-03]** | Decisión de interfaz del equipo que no altera la identidad oficial. |
@@ -462,7 +462,8 @@ Todo `margin`, `padding` y `gap` usa estos tokens o `0` (múltiplos de 4 px, AU-
 - Checklist compartido entre los responsables (R21, S-05, A-19); basta con que uno confirme (R26, S-06).
 - Al menos un paso por tarea (R13, S-34); todos son obligatorios (R23).
 - El orden de la lista no es obligatorio [EQUIPO], coherente con la ausencia de desbloqueo en secuencia (W3).
-- Tarea vencida: la puede completar un responsable actual (R30, S-19, S-07; A-14, A-20).
+- Tarea vencida con inicio válido: los responsables vigentes pueden seguir editando el checklist y confirmar cuando estén marcados todos los pasos. El chip dice «Vencida» hasta la confirmación (R30, R35).
+- Tarea vencida sin inicio válido: el detalle sigue visible y el checklist y las observaciones pasan a solo lectura. La alerta explica por qué el guardado y la confirmación están bloqueados. Si se alcanza el plazo con la pantalla abierta, se vuelve a comprobar la elegibilidad con el dato del servidor antes de tratar un envío como válido (R30, R43). Si el inicio histórico no se puede verificar, el texto expresa esa incertidumbre.
 - Tarea terminada: ambos perfiles la ven con la variante de solo lectura; no se puede editar (R29, S-11, A-19).
 
 ---
@@ -523,12 +524,12 @@ Todo `margin`, `padding` y `gap` usa estos tokens o `0` (múltiplos de 4 px, AU-
 | Correo | Correo del usuario (R2) | Teclado de correo en celular |
 | Contraseña | Inicio de sesión y cambio (R3) | Botón «Mostrar» de 48 × 48 px dentro del campo |
 | Fecha y hora | Vencimiento (R13) | Selector nativo; hora local de Ecuador (S-18) |
-| Área de texto | Descripción (R13) y observaciones (R27) | Mínimo 4 líneas; crece con el contenido |
+| Área de texto | Descripción e «Indicaciones del administrador» al crear (R13), y «Observaciones de ejecución» en el detalle del estudiante (R27) | Mínimo 4 líneas; crece con el contenido |
 | Lista editable | Pasos del checklist (R13) | Mínimo 1 paso; botones «Añadir paso» y «Quitar» de 48 × 48 px |
 | Selección múltiple | Responsables (R20) | Lista con buscador; elegidos como chips; opcional según S-23 (A-22) |
 | Selección única | Perfil del usuario (R6) | Solo el super admin gestiona cuentas de administrador (R8, S-01) |
 
-**Datos obligatorios:** nombre y correo de la cuenta (R2); en la tarea, fecha y hora y descripción (R13), lugar (provisional, S-35) y al menos un paso (provisional, S-34). Los responsables son opcionales (provisional, S-23, A-22). Las observaciones son opcionales (R27).
+**Datos obligatorios:** nombre y correo de la cuenta (R2); en la tarea, fecha y hora y descripción (R13), lugar (provisional, S-35) y al menos un paso (provisional, S-34). Los responsables son opcionales (provisional, S-23, A-22). Las indicaciones administrativas y las observaciones del estudiante son opcionales e independientes (R13, R27). Si ambos textos existen, el detalle los presenta por separado con sus respectivas etiquetas.
 
 **Estados del campo:**
 
@@ -823,7 +824,7 @@ Los criterios D-01 a D-23 son verificables en una demo o inspección. Los criter
 | D-09 | Cada chip de estado muestra simultáneamente punto, icono y texto del estado. El estado no depende solo del color. | Inspeccionar el DOM del chip; verificar presencia de los tres elementos y que el texto es visible. | §5.3; §6.2; CR-04 |
 | D-10 | Cada vista tiene como máximo una superficie señal morada (tarjeta señal o botón primario, no ambos); en el tablero del administrador no hay botones primarios. Los demás usos del morado están en la lista de §4.1. | Revisar cada pantalla y buscar `--i2h-purple` en el CSS. | §4.1; [BB] |
 | D-11 | El lima aparece solo en los siete usos de §4.1: punto «En ejecución», punto de navegación activa, foco sobre fondo oscuro, hover o pulsado del primario, aviso de éxito, subrayado del botón enlace y final del degradado de progreso. | Buscar `#5CF000` y `--i2h-lime` en el CSS y revisar cada uso. | §4.1; CR-07; A-10 |
-| D-12 | «Guardar avance» y «Confirmar tarea» son acciones separadas; «Confirmar» está deshabilitado mientras falte un paso. | Probar con un paso sin marcar y luego con todos marcados. | §5.2; PRD R25, R42 |
+| D-12 | «Guardar avance» y «Confirmar tarea» son acciones separadas; «Confirmar» está deshabilitado mientras falte un paso. Una vencida sin inicio válido muestra el motivo del bloqueo. | Probar con un paso sin marcar y luego con todos marcados. Al vencer, comparar una tarea con una marca guardada a tiempo con otra que solo tenía cambios en el borrador. | §5.2; PRD R25, R30, R42 |
 | D-13 | El checklist del administrador es una lista no interactiva: sin checkboxes ni elementos enfocables, con el estado de cada paso en texto. | Inspeccionar el DOM y recorrer con Tab. | §5.2; PRD R47, S-27; AU-06 |
 | D-14 | «Sin responsables» es visible en la tarjeta de cualquier tarea que no tenga responsables, independientemente de su estado. | Crear una tarea sin responsables y verificar que el texto aparece en la tarjeta. | §5.1; PRD R39 |
 | D-15 | Los mensajes de error incluyen texto e icono; nunca solo color. | Provocar un error de formulario y verificar que hay texto descriptivo e icono junto al campo. | §5.6; §6.2; WCAG 1.4.1 |
@@ -847,7 +848,7 @@ Los criterios D-01 a D-23 son verificables en una demo o inspección. Los criter
 | A-08 | Conexión en el evento (S-12, S-31) | Texto del aviso sin conexión. |
 | A-10 (SD-02) | Adaptaciones de marca | Usos provisionales del lima, degradado repetido y colores de estado. |
 | A-12 | Archivos del logotipo | Uso del logotipo como recurso independiente. |
-| A-14 y A-20 | Tareas vencidas y reasignación (S-19, S-07, S-32) | Checklist habilitado en vencidas y consecuencias de eliminar un estudiante. |
+| A-14 y A-20 | Tareas vencidas y reasignación (S-19, S-07, S-32) | R30 habilita la ejecución vencida solo con inicio válido; el inicio se comparte con responsables vigentes. Las demás preguntas sobre disponibilidad y eliminación siguen en el PRD. |
 | A-15 y A-16 | Precedencia y «en ejecución» (S-25, S-08) | Estado mostrado y orden dentro de «por vencer». |
 | A-17 | Edición simultánea (S-17) | Aviso de edición ocupada. |
 | A-18 | Alcance de cada administrador (S-21) | Alcance de los marcadores. |

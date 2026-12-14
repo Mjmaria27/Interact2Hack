@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Alerta } from "@/components/ui/Alerta";
 import { BotonEnlace } from "@/components/ui/Boton";
-import { ChecklistLectura } from "@/components/ui/Checklist";
 import { EstadoBadge } from "@/components/ui/EstadoBadge";
-import { Progreso } from "@/components/ui/Progreso";
 import { requerirRol } from "@/server/auth";
 import { obtenerTareaEstudiante } from "@/server/tareas/estudiantes";
+import { baseEjecucionEstudiante } from "@/server/tareas/lectura-ejecucion";
 import { presentarTareaAsignada } from "../../presentacion-tarea";
+import { consultarEjecucionEstudiante, escribirTareaEstudiante } from "../actions";
+import { ChecklistBorrador } from "./checklist-borrador";
 
 export const metadata: Metadata = { title: "Detalle de tarea | Interact2Hack Staff" };
 
@@ -17,7 +18,9 @@ export default async function DetalleTareaPage({ params }: { params: Promise<{ i
   const tarea = await obtenerTareaEstudiante(perfil.id, id);
   if (!tarea) notFound();
 
-  const { estado, fechaHora, tiempoRelativo, pasosMarcados } = presentarTareaAsignada(tarea, new Date());
+  const ahora = new Date();
+  const { estado, fechaHora, tiempoRelativo } = presentarTareaAsignada(tarea, ahora);
+  const base = baseEjecucionEstudiante(tarea, perfil.id, ahora);
 
   return (
     <main id="contenido" className="i2h-pagina estudiante-detalle">
@@ -41,26 +44,32 @@ export default async function DetalleTareaPage({ params }: { params: Promise<{ i
 
       {estado === "vencida" && <Alerta tipo="vencida" titulo="Se alcanzó la hora límite" />}
 
+      {tarea.indicaciones_admin && (
+        <section className="i2h-panel estudiante-bloque" aria-labelledby="titulo-indicaciones">
+          <h2 id="titulo-indicaciones">Indicaciones del administrador</h2>
+          <p className="estudiante-observaciones">{tarea.indicaciones_admin}</p>
+        </section>
+      )}
+
       <section className="estudiante-bloque" aria-labelledby="titulo-checklist">
         <h2 id="titulo-checklist">Pasos de la tarea</h2>
-        {tarea.pasos.length > 0 ? (
-          <>
-            <Progreso variante="detalle" marcados={pasosMarcados} total={tarea.pasos.length} />
-            <ChecklistLectura pasos={tarea.pasos.map((paso) => ({
-              id: paso.id,
-              texto: paso.texto,
-              marcado: paso.marcado_en !== null,
-              marcadoPor: paso.marcado_por_nombre,
-            }))} />
-          </>
-        ) : (
+        {tarea.pasos.length === 0 ? (
           <Alerta>Esta tarea no tiene pasos registrados.</Alerta>
+        ) : (
+          <ChecklistBorrador
+            key={tarea.id}
+            tareaId={tarea.id}
+            titulo={tarea.descripcion}
+            inicial={base}
+            escribirAction={escribirTareaEstudiante}
+            consultarAction={consultarEjecucionEstudiante}
+          />
         )}
       </section>
 
-      {tarea.observaciones && (
+      {tarea.pasos.length === 0 && tarea.observaciones && (
         <section className="i2h-panel estudiante-bloque" aria-labelledby="titulo-observaciones">
-          <h2 id="titulo-observaciones">Observaciones</h2>
+          <h2 id="titulo-observaciones">Observaciones de ejecución</h2>
           <p className="estudiante-observaciones">{tarea.observaciones}</p>
         </section>
       )}

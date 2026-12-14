@@ -40,6 +40,19 @@ Que el administrador cree tareas, las asigne a estudiantes activos, las edite y 
 ## Exclusiones
 Gestión de usuarios (M3), disponibilidad del staff (S1), vista del estudiante (SPEC-07), checklist y confirmación del estudiante (SPEC-08), actualización automática del tablero (S3), filtros (C3), adjuntos (C1, C4), reordenar pasos, y cambios de migraciones.
 
+## Adenda de coordinación con SPEC-08
+
+La entrega original descrita arriba precede a los acuerdos de SPEC-08. Para la siguiente etapa rige el [contrato compartido de ejecución](SPEC-08.md#contrato-compartido-con-spec-06):
+
+- Al crear, el administrador puede escribir indicaciones opcionales de hasta 1000 caracteres. `crear_tarea_con_indicaciones` las guarda con la tarea, los pasos y las asignaciones. `crear_tarea` conserva su firma para las llamadas existentes. El formulario administrativo no escribe `observaciones`, campo reservado al estudiante. Las indicaciones se muestran en el detalle; su edición posterior queda por decidir.
+- Una edición de fecha límite modifica la ventana para establecer un inicio nuevo y el estado calculado con R35. Si la tarea ya empezó válidamente, el cambio conserva la elegibilidad para continuar.
+- El bloqueo R18 dura cinco minutos por apertura y usa un token opaco ligado a la tarea y al perfil. El editor visible lo renueva cada minuto y vuelve a comprobarlo al regresar a la pestaña. Cancelar intenta liberarlo. El cierre abrupto deja que caduque. Otra pestaña de la misma cuenta necesita su propio bloqueo.
+- La adquisición carga de nuevo la tarea. Si el bloqueo se pierde, el formulario conserva el borrador. Recuperar la edición no guarda cambios. Si cambió la tarea, se carga la versión actual y se conserva el borrador anterior como referencia para reaplicar cambios manualmente.
+- `actualizar_tarea_admin` bloquea perfiles, tarea y fila R18, valida token, propietario y caducidad con el reloj de PostgreSQL, y guarda datos, plazo, checklist y asignaciones en una transacción. Libera el bloqueo tras el éxito. Los pasos marcados conservan ID, posición, texto y autoría aunque el formulario sea anterior al marcado. Guardar y Confirmar del estudiante no necesitan el bloqueo de edición R18.
+- La migración revoca las escrituras directas de creación y edición de tareas, pasos y asignaciones de la API ordinaria. Conserva la eliminación administrativa de tareas bajo R17/R19. Al reasignar se conserva el inicio válido y el estudiante incorporado puede continuar mientras siga asignado.
+
+Estos cambios están en la migración de SPEC-08. Las pruebas presentadas más abajo corresponden a la entrega original. La regresión actual se ejecuta con el [lanzador de SPEC-08](../../tests/integration/SPEC-08.md).
+
 ## Resultados de verificación (2 de diciembre de 2026)
 | Verificación | Resultado |
 |---|---|

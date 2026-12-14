@@ -18,9 +18,6 @@ const CORREOS = {
   est2: "estudiante2@interact2hack.test",
 };
 
-type Resultado = { error: { message: string } | null; data?: unknown[] | null };
-/** Una operación se considera rechazada si da error (trigger) o no afecta filas (RLS). */
-const rechazada = (r: Resultado) => r.error !== null || !r.data || r.data.length === 0;
 const sufijo = Date.now().toString(36);
 
 async function entrar(correo: string): Promise<SupabaseClient> {
@@ -52,13 +49,24 @@ describe.skipIf(!configurado)("Supabase: autenticación, RLS e integridad", () =
     return data as string;
   }
   async function pasosDe(c: SupabaseClient, tarea: string) {
-    const { data } = await c.from("tarea_pasos").select("*").eq("tarea_id", tarea).order("orden");
-    return (data ?? []) as { id: string; marcado_por: string | null }[];
+    const { data, error } = await c.from("tarea_pasos").select("id, texto, orden, marcado_en").eq("tarea_id", tarea).order("orden");
+    if (error) throw error;
+    return data;
   }
-  const marcar = (c: SupabaseClient, paso: string, por: string) =>
-    c.from("tarea_pasos").update({ marcado_por: por }).eq("id", paso).select();
-  const desmarcar = (c: SupabaseClient, paso: string) =>
-    c.from("tarea_pasos").update({ marcado_por: null }).eq("id", paso).select();
+  const cambiar = (c: SupabaseClient, tarea: string, paso: Awaited<ReturnType<typeof pasosDe>>[number], marcado: boolean) =>
+    c.rpc("guardar_avance_estudiante", {
+      p_tarea: tarea,
+      p_pasos: [{ pasoId: paso.id, marcado, esperado: { texto: paso.texto, orden: paso.orden, marcadoEn: paso.marcado_en } }],
+    });
+  async function editar(c: SupabaseClient, tarea: string, lugar: string, responsables: string[] = [], token: string | null = null) {
+    const { data, error } = await c.from("tareas").select("descripcion, vence_en").eq("id", tarea).single();
+    if (error) throw error;
+    return c.rpc("actualizar_tarea_admin", {
+      p_tarea: tarea, p_descripcion: data.descripcion, p_vence_en: data.vence_en,
+      p_lugar: lugar, p_responsables: responsables, p_token: token,
+      p_pasos: (await pasosDe(c, tarea)).map(({ id, texto }) => ({ id, texto })),
+    });
+  }
 
   beforeAll(async () => {
     anon = createClient(url!, key!, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -117,12 +125,14 @@ describe.skipIf(!configurado)("Supabase: autenticación, RLS e integridad", () =
   it("D1/R17: tras marcar un paso, la tarea no se elimina aunque se retiren los responsables", async () => {
     const t = await nuevaTarea(ad, ["a", "b"], [id1]);
     const [p1] = await pasosDe(ad, t);
-    const m = await marcar(e1, p1.id, id1);
+    const m = await cambiar(e1, t, p1, true);
     expect(m.error).toBeNull();
-    expect(m.data).toHaveLength(1);
+    expect(m.data?.estado).toBe("guardada");
     const { data: tarea } = await ad.from("tareas").select("tiene_actividad").eq("id", t).single();
     expect(tarea?.tiene_actividad).toBe(true);
-    await ad.from("tarea_responsables").delete().eq("tarea_id", t);
+    const token = (await ad.rpc("gestionar_bloqueo_tarea", { p_operacion: "adquirir", p_tarea: t })).data;
+    expect(token).toEqual(expect.any(String));
+    expect((await editar(ad, t, "Aula de pruebas", [], token)).error).toBeNull();
     expect((await ad.from("tareas").delete().eq("id", t).select()).error).not.toBeNull();
     // La actividad no se puede revertir directamente.
     expect((await ad.from("tareas").update({ tiene_actividad: false }).eq("id", t).select()).error).not.toBeNull();
@@ -131,45 +141,46 @@ describe.skipIf(!configurado)("Supabase: autenticación, RLS e integridad", () =
   it("R43, R47, R46: marcar y desmarcar solo según permisos", async () => {
     const t = await nuevaTarea(ad, ["a", "b"], [id1, id2]);
     const [p1, p2] = await pasosDe(ad, t);
-    expect(rechazada(await marcar(ad, p1.id, id1))).toBe(true); // admin no marca (R47)
-    expect(rechazada(await marcar(sa, p1.id, id1))).toBe(true); // super admin tampoco
+    expect((await cambiar(ad, t, p1, true)).error?.code).toBe("P0801");
+    expect((await cambiar(sa, t, p1, true)).error?.code).toBe("P0801");
     const otra = await nuevaTarea(ad, ["a"], [id2]);
     const [po] = await pasosDe(ad, otra);
-    expect(rechazada(await marcar(e1, po.id, id1))).toBe(true); // no responsable (R43)
-    expect(rechazada(await marcar(e2, p1.id, id2))).toBe(false);
-    expect(rechazada(await desmarcar(e1, p1.id))).toBe(true); // no es su paso (R46)
-    expect(rechazada(await marcar(e1, p2.id, id1))).toBe(false);
-    expect(rechazada(await desmarcar(e1, p2.id))).toBe(false); // su propio paso
+    expect((await cambiar(e1, otra, po, true)).error?.code).toBe("P0801");
+    expect((await cambiar(e2, t, p1, true)).error).toBeNull();
+    expect((await cambiar(e1, t, (await pasosDe(ad, t))[0], false)).error?.code).toBe("P0805");
+    expect((await cambiar(e1, t, p2, true)).error).toBeNull();
+    expect((await cambiar(e1, t, (await pasosDe(ad, t))[1], false)).error).toBeNull();
   });
 
   it("R23, R25, R47, R29, R19: confirmación y tarea terminada", async () => {
     const t = await nuevaTarea(ad, ["a", "b"], [id1, id2]);
     const [p1, p2] = await pasosDe(ad, t);
-    const confirmar = (c: SupabaseClient) =>
-      c.from("tareas").update({ terminada_en: new Date().toISOString(), observaciones: "listo" }).eq("id", t).select();
-    expect(rechazada(await confirmar(e1))).toBe(true); // pasos sin marcar
-    await marcar(e1, p1.id, id1);
-    await marcar(e2, p2.id, id2);
-    expect(rechazada(await confirmar(ad))).toBe(true); // administrador no confirma (R47)
+    const confirmar = (c: SupabaseClient) => c.rpc("confirmar_tarea_estudiante", {
+      p_tarea: t, p_pasos: [], p_observaciones: { esperado: null, valor: "listo" },
+    });
+    expect((await confirmar(e1)).error?.code).toBe("P0806");
+    expect((await cambiar(e1, t, p1, true)).error).toBeNull();
+    expect((await cambiar(e2, t, p2, true)).error).toBeNull();
+    expect((await confirmar(ad)).error?.code).toBe("P0801");
     const ok = await confirmar(e1);
     expect(ok.error).toBeNull();
-    expect(ok.data).toHaveLength(1);
+    expect(ok.data?.estado).toBe("confirmada");
     const { data } = await ad.from("tareas").select("terminada_por").eq("id", t).single();
     expect(data?.terminada_por).toBe(id1);
     // Terminada: no se edita ni se elimina, ni siquiera por el administrador.
-    expect(rechazada(await desmarcar(e1, p1.id))).toBe(true);
-    expect(rechazada(await ad.from("tareas").update({ lugar: "otro" }).eq("id", t).select())).toBe(true);
+    expect((await cambiar(e1, t, (await pasosDe(ad, t))[0], false)).error?.code).toBe("P0802");
+    expect((await editar(ad, t, "otro")).error?.message).toContain("R29");
     expect((await ad.from("tareas").delete().eq("id", t).select()).error).not.toBeNull();
   });
 
   it("R18: dos administradores no editan la misma tarea a la vez", async () => {
     const t = await nuevaTarea(ad, ["a"]);
-    expect((await ad.rpc("adquirir_bloqueo_tarea", { p_tarea: t })).data).toBe(true);
-    expect((await ad2.rpc("adquirir_bloqueo_tarea", { p_tarea: t })).data).toBe(false);
-    expect(rechazada(await ad2.from("tareas").update({ lugar: "B" }).eq("id", t).select())).toBe(true);
-    expect(rechazada(await ad.from("tareas").update({ lugar: "A" }).eq("id", t).select())).toBe(false);
-    await ad.rpc("liberar_bloqueo_tarea", { p_tarea: t });
-    expect((await ad2.rpc("adquirir_bloqueo_tarea", { p_tarea: t })).data).toBe(true);
+    const token = (await ad.rpc("gestionar_bloqueo_tarea", { p_operacion: "adquirir", p_tarea: t })).data;
+    expect(token).toEqual(expect.any(String));
+    expect((await ad2.rpc("gestionar_bloqueo_tarea", { p_operacion: "adquirir", p_tarea: t })).data).toBeNull();
+    expect((await editar(ad2, t, "B")).error?.message).toContain("R18");
+    expect((await editar(ad, t, "A", [], token)).error).toBeNull();
+    expect((await ad2.rpc("gestionar_bloqueo_tarea", { p_operacion: "adquirir", p_tarea: t })).data).toEqual(expect.any(String));
   });
 
   it("R44: no se degrada ni da de baja al único super admin", async () => {

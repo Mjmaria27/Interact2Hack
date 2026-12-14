@@ -50,6 +50,16 @@ describe("validarTarea (R13, R14, S-23, S-34, S-35)", () => {
     expect(validarTarea({ ...valida, lugar: "x".repeat(LIMITES.lugar + 1) }).ok).toBe(false);
     expect(validarTarea({ ...valida, pasos: [{ texto: "x".repeat(LIMITES.paso + 1) }] }).ok).toBe(false);
   });
+  it("normaliza las indicaciones opcionales y rechaza las que superan el límite", () => {
+    expect(validarTarea({ ...valida, indicacionesAdmin: "  Entrada norte  " })).toMatchObject({
+      ok: true, datos: { indicacionesAdmin: "Entrada norte" },
+    });
+    const vacias = validarTarea({ ...valida, indicacionesAdmin: "   " });
+    expect(vacias.ok && vacias.datos).not.toHaveProperty("indicacionesAdmin");
+    expect(validarTarea({ ...valida, indicacionesAdmin: "x".repeat(LIMITES.indicacionesAdmin + 1) })).toMatchObject({
+      ok: false, errores: { indicacionesAdmin: "Máximo 1000 caracteres." },
+    });
+  });
   it("rechaza responsables que no son identificadores y entradas mal formadas", () => {
     expect(validarTarea({ ...valida, responsables: ["no-es-uuid"] }).ok).toBe(false);
     expect(validarTarea({ ...valida, pasos: null }).ok).toBe(false);

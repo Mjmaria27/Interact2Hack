@@ -34,6 +34,8 @@ Dejar la autenticación, el esquema de datos y los permisos listos para SPEC-05 
 
 El estado de la tarea (R31–R35) **no** se almacena: se calcula en SPEC-05.
 
+**Adenda SPEC-08.** La actividad de D1 que protege contra eliminación y la habilidad de continuar después del vencimiento tienen propósitos distintos. El esquema original conserva `tiene_actividad`; falta persistir el inicio válido, condicionar las escrituras al plazo y separar `indicaciones_admin` de `observaciones`. Las políticas y triggers de la entrega original siguen siendo la base sobre la que se implementará el [contrato SPEC-06/SPEC-08](SPEC-08.md#contrato-compartido-con-spec-06).
+
 ## Criterios de aceptación
 1. Con migraciones aplicadas y cuentas demo creadas, se puede iniciar y cerrar sesión; `/login` rechaza credenciales inválidas con un mensaje genérico.
 2. Sin sesión, `/`, `/admin`, `/estudiante` y `/cuenta` redirigen a `/login`. Un estudiante no entra a `/admin` y un administrador no entra a `/estudiante`.
