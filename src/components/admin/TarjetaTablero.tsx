@@ -23,9 +23,24 @@ export function TarjetaTablero({ t }: { t: Ficha }) {
         {t.pasosMarcados} de {t.pasosTotales} pasos
         <Avance cantidad={t.pasosMarcados} total={t.pasosTotales} />
       </div>
-      <Link className="ver" href={"/admin/tareas/" + t.id} aria-label={"Ver detalle de " + t.descripcion}>
-        Ver detalle →
-      </Link>
+      <div className="acciones-ficha">
+        <Link
+          className="ver"
+          href={"/admin/tareas/" + t.id + "?desde=tareas"}
+          aria-label={"Ver detalle de " + t.descripcion}
+        >
+          Ver detalle →
+        </Link>
+        {t.estado !== "terminada" && (
+          <Link
+            className="ver"
+            href={"/admin/tareas/" + t.id + "/editar?desde=tareas"}
+            aria-label={"Editar " + t.descripcion}
+          >
+            Editar
+          </Link>
+        )}
+      </div>
     </article>
   );
 }

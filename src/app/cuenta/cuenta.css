@@ -1,0 +1,9 @@
+.cuenta .i2h-panel {
+  min-width: 0;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.cuenta .i2h-panel > * {
+  min-width: 0;
+  max-width: 100%;
+}

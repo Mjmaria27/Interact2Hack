@@ -1,3 +1,4 @@
+import { ORDEN_ESTADOS } from "@/domain/estado";
 import { notFound } from "next/navigation";
 import { Alerta } from "@/components/ui/Alerta";
 import { Avance } from "@/components/ui/Estados";
@@ -15,10 +16,12 @@ export async function Espacio({ id }: { id?: string }) {
   const tareas = await obtenerTareasEstudiante(perfil.id);
   const ahora = new Date();
   const fichas = tareas.map((t) => {
-    const { estado, pasosMarcados } = presentarTareaAsignada(t, ahora);
+    const { estado, pasosMarcados, fechaHora } = presentarTareaAsignada(t, ahora);
     return {
       id: t.id,
       estado,
+      fechaHora,
+      venceEn: t.vence_en,
       descripcion: t.descripcion,
       lugar: t.lugar,
       marcados: pasosMarcados,
@@ -27,13 +30,10 @@ export async function Espacio({ id }: { id?: string }) {
     };
   });
   const terminadas = fichas.filter((t) => t.estado === "terminada").length;
-  const activa = id
-    ? fichas.find((t) => t.id === id)
-    : (fichas.find((t) => t.estado === "por_vencer") ??
-      fichas.find((t) => t.estado !== "terminada") ??
-      fichas[0]);
-  if (id && !activa) notFound();
-  const tarea = tareas.find((t) => t.id === activa?.id);
+  // El orden por fecha de Supabase se conserva dentro de cada categoría.
+  fichas.sort((a, b) => ORDEN_ESTADOS.indexOf(a.estado) - ORDEN_ESTADOS.indexOf(b.estado));
+  const tarea = id ? tareas.find((t) => t.id === id) : undefined;
+  if (id && !tarea) notFound();
   return (
     <main id="contenido">
       <div className="overview">
@@ -52,22 +52,13 @@ export async function Espacio({ id }: { id?: string }) {
         </div>
       </div>
       <div className={id ? "workspace open" : "workspace"}>
-        <Bandeja
-          key={activa?.estado}
-          tareas={fichas}
-          actual={activa?.id}
-          estado={activa?.estado ?? "por_vencer"}
-        />
-        <section className="detail" aria-label="Detalle de tarea">
-          <Volver />
-          {tarea ? (
+        <Bandeja tareas={fichas} actual={id} />
+        {tarea && (
+          <section className="detail" aria-label="Detalle de tarea">
+            <Volver />
             <Detalle tarea={tarea} perfilId={perfil.id} ahora={ahora} />
-          ) : (
-            <div className="empty">
-              Tus tareas aparecerán aquí cuando el equipo organizador te las asigne.
-            </div>
-          )}
-        </section>
+          </section>
+        )}
       </div>
     </main>
   );

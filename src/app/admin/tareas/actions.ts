@@ -55,7 +55,7 @@ export async function crearTareaAccion(_previo: EstadoFormulario, fd: FormData):
 }
 
 /** Editar y reasignar (R18, R22). La RPC exige el bloqueo vigente adquirido al abrir la edición. */
-export async function actualizarTareaAccion(id: string, _previo: EstadoFormulario, fd: FormData): Promise<EstadoFormulario> {
+export async function actualizarTareaAccion(id: string, lista: boolean, _previo: EstadoFormulario, fd: FormData): Promise<EstadoFormulario> {
   await requerirRol(...ROLES_ADMIN);
   const entrada = leerFormulario(fd);
   const valores = { descripcion: entrada.descripcion, lugar: entrada.lugar, vence: entrada.vence };
@@ -81,7 +81,7 @@ export async function actualizarTareaAccion(id: string, _previo: EstadoFormulari
   revalidatePath(`/admin/tareas/${id}`);
   revalidatePath("/estudiante");
   revalidatePath(`/estudiante/tareas/${id}`);
-  redirect(`/admin/tareas/${id}?aviso=guardada`);
+  redirect(`/admin/tareas/${id}?aviso=guardada${lista ? "&desde=tareas" : ""}`);
 }
 
 export async function abrirEdicionAccion(id: string) {

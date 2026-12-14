@@ -129,6 +129,7 @@ try {
   assert.equal(await texto("Avance guardado."), false);
   await evaluar("spec08.responder({estado:'conflicto'})");
   await hasta(() => texto("La tarea cambió."), "No se anunció el conflicto.");
+  assert.equal(await texto("¡Tarea completada!"), false);
   assert.equal(await texto("Cambios sin guardar"), true);
   await evaluar(`spec08.cambiarLectura({estado:"consultada",base:{...spec08.base,observaciones:"Comentario de otro responsable"}})`);
   await clic("Consultar progreso guardado");
@@ -170,13 +171,18 @@ try {
   assert.equal(await evaluar("document.querySelector('dialog').open"), true);
   await clic("Confirmar");
   await hasta(() => evaluar("spec08.solicitudes.length === 3"), "No se envió la confirmación.");
-  assert.equal(await texto("Tarea confirmada."), false);
+  assert.equal(await texto("¡Tarea completada!"), false);
+  assert.equal(await evaluar("spec08.destinos.length"), 0);
   await evaluar(`spec08.responder({estado:'confirmada',terminadaEn:spec08.marcadoEn,
     progreso:{tareaId:spec08.tareaId,pasos:spec08.guardados,observaciones:'Comentario local',iniciadaEn:spec08.marcadoEn}})`);
-  await hasta(() => texto("Tarea confirmada."), "No se anunció el cierre confirmado.");
+  await hasta(() => texto("¡Tarea completada!"), "No se anunció el cierre confirmado.");
   assert.equal(await evaluar("document.querySelectorAll('input[type=checkbox]').length"), 0);
   assert.equal(await texto("Observaciones de ejecución: Comentario local"), true);
 
+  assert.equal(await evaluar("document.querySelectorAll('.celebracion').length"), 1);
+  await hasta(() => evaluar("spec08.destinos.length === 1"), "Falta redirección");
+  assert.equal(await evaluar("spec08.destinos[0]"), "/estudiante");
+  assert.equal(await texto("¡Tarea completada!"), false);
   await cargar();
   await evaluar("document.querySelectorAll('input[type=checkbox]')[1].click()");
   await hasta(() => texto("Cambios sin guardar"), "El segundo borrador no contiene cambios.");

@@ -5,7 +5,7 @@ import { BotonEnvio } from "@/components/ui/BotonEnvio";
 import { Encabezado } from "@/components/ui/Encabezado";
 import { cerrarSesion } from "../login/actions";
 
-// Página provisional para verificar la sesión: usa el sistema de diseño, sin lógica nueva.
+import "./cuenta.css";
 export default async function CuentaPage() {
   const perfil = await requerirSesion();
   return (
@@ -18,7 +18,7 @@ export default async function CuentaPage() {
           </BotonEnvio>
         </form>
       </Encabezado>
-      <main id="contenido" className="i2h-pagina i2h-angosta">
+      <main id="contenido" className="i2h-pagina i2h-angosta cuenta">
         <h1>Mi cuenta</h1>
         <section className="i2h-panel" aria-label="Datos de la cuenta">
           <p>

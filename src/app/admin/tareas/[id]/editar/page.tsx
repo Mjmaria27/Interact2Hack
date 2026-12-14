@@ -13,9 +13,11 @@ import { abrirEdicionAccion, actualizarTareaAccion, cancelarEdicionAccion, renov
 export const dynamic = "force-dynamic";
 
 // El formulario adquiere un bloqueo por apertura una vez montado.
-export default async function EditarTareaPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditarTareaPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ desde?: string }> }) {
   await requerirRol("super_admin", "administrador");
   const { id } = await params;
+  const lista = (await searchParams).desde === "tareas";
+  const detalle = `/admin/tareas/${id}${lista ? "?desde=tareas" : ""}`;
   const supabase = await crearClienteServidor();
   const r = await obtenerTarea(supabase, id);
   if (!r.ok && r.noEncontrada) notFound();
@@ -31,7 +33,7 @@ export default async function EditarTareaPage({ params }: { params: Promise<{ id
 
   return (
     <>
-      <EncabezadoAdmin />
+      <EncabezadoAdmin desdeTareas={lista} />
       <main id="contenido" className="i2h-pagina i2h-pagina--ancha">
         <div className="i2h-titulo-pagina">
           <div>
@@ -43,7 +45,7 @@ export default async function EditarTareaPage({ params }: { params: Promise<{ id
             <Alerta tipo="info" titulo={aviso.titulo}>
               {aviso.texto}
             </Alerta>
-            <BotonEnlace href={`/admin/tareas/${id}`}>Volver al detalle</BotonEnlace>
+            <BotonEnlace href={detalle}>Volver al detalle</BotonEnlace>
           </>
         )}
         {tarea && (
@@ -51,7 +53,7 @@ export default async function EditarTareaPage({ params }: { params: Promise<{ id
             key={id}
             yaPasoInicial={tarea.estado === "vencida"}
             estudiantes={estudiantes}
-            accion={actualizarTareaAccion.bind(null, id)}
+            accion={actualizarTareaAccion.bind(null, id, lista)}
             edicion={{
               abrir: abrirEdicionAccion.bind(null, id),
               renovar: renovarEdicionAccion.bind(null, id),
@@ -70,7 +72,7 @@ export default async function EditarTareaPage({ params }: { params: Promise<{ id
               responsables: [...tarea.responsableIds].sort(),
             }}
             etiquetaEnvio="Guardar tarea"
-            cancelarHref={`/admin/tareas/${id}`}
+            cancelarHref={detalle}
           />
         )}
       </main>

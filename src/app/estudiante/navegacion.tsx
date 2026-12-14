@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import type { EstadoTarea } from "@/domain/tipos";
+import { textoEstado } from "@/components/ui/EstadoBadge";
 import { Avance, categorias } from "@/components/ui/Estados";
 
 type Ficha = {
@@ -9,6 +10,8 @@ type Ficha = {
   estado: EstadoTarea;
   descripcion: string;
   lugar: string;
+  fechaHora: string;
+  venceEn: string;
   marcados: number;
   total: number;
   bloqueada: boolean;
@@ -27,17 +30,9 @@ export function Volver() {
     </Link>
   );
 }
-export function Bandeja({
-  tareas,
-  actual,
-  estado,
-}: {
-  tareas: Ficha[];
-  actual?: string;
-  estado: EstadoTarea;
-}) {
-  const [grupo, elegir] = useState(estado);
-  const visibles = tareas.filter((t) => t.estado === grupo);
+export function Bandeja({ tareas, actual }: { tareas: Ficha[]; actual?: string }) {
+  const [grupo, elegir] = useState<EstadoTarea | null>(null);
+  const visibles = grupo ? tareas.filter((t) => t.estado === grupo) : tareas;
   return (
     <section className="listpane" aria-label="Bandeja de tareas">
       <h2>Bandeja de tareas</h2>
@@ -50,16 +45,30 @@ export function Bandeja({
           </button>
         ))}
       </div>
+      <div className="cabecera-lista">
+        <h3 aria-live="polite">Mis tareas · {visibles.length}</h3>
+        <button type="button" aria-pressed={grupo === null} onClick={() => elegir(null)}>
+          Todas
+        </button>
+      </div>
       <div className="category-tasks">
         {visibles.map((t) => (
           <Link
             className="task"
+            data-estado={t.estado}
             href={"/estudiante/tareas/" + t.id}
             key={t.id}
             aria-current={actual === t.id ? "page" : undefined}
             onNavigate={protegerBorrador}
           >
+            <div className="line">
+              <span className="status">{textoEstado(t.estado)}</span>
+              <span className="abrir">Ver detalle →</span>
+            </div>
             <strong>{t.descripcion}</strong>
+            <time className="muted" dateTime={t.venceEn}>
+              Plazo · {t.fechaHora}
+            </time>
             <div className="taskmeta muted">
               <span>{t.lugar}</span>
               <span>
@@ -71,7 +80,7 @@ export function Bandeja({
           </Link>
         ))}
         {!visibles.length && (
-          <p role="status">
+          <p className="empty" role="status">
             {tareas.length ? "No hay tareas en este estado." : "Aún no tienes tareas asignadas."}
           </p>
         )}
