@@ -5,8 +5,6 @@ import type { Tarea, TareaPaso } from "@/domain/tipos";
 
 type TareaEstudiante = Tarea & {
   pasos: TareaPaso[];
-  // Las columnas se devuelven cuando se despliegue la migración.
-  iniciada_en?: string | null;
   indicaciones_admin?: string | null;
 };
 

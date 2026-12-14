@@ -11,6 +11,7 @@ import {
 const ESTADOS: Record<EstadoTarea, { texto: string; clase: string; icono: ReactNode }> = {
   vencida: { texto: "Vencida", clase: "vencida", icono: <IconoAlerta /> },
   por_vencer: { texto: "Por vencer", clase: "por-vencer", icono: <IconoReloj /> },
+  pendiente: { texto: "Pendiente", clase: "pendiente", icono: <IconoReloj /> },
   en_ejecucion: { texto: "En ejecución", clase: "en-ejecucion", icono: <IconoProgreso /> },
   sin_asignar: { texto: "Sin asignar", clase: "sin-asignar", icono: <IconoUsuarioVacio /> },
   terminada: { texto: "Terminada", clase: "terminada", icono: <IconoCheck /> },

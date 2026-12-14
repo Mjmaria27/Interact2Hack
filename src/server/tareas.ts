@@ -10,6 +10,7 @@ export type TareaVista = {
   lugar: string;
   venceEn: string;
   creadaEn: string;
+  iniciadaEn: string | null;
   observaciones: string | null;
   indicacionesAdmin: string | null;
   terminadaEn: string | null;
@@ -32,6 +33,7 @@ type Fila = {
   lugar: string;
   vence_en: string;
   creada_en: string;
+  iniciada_en: string | null;
   observaciones: string | null;
   indicaciones_admin?: string | null;
   tiene_actividad: boolean;
@@ -57,13 +59,14 @@ function aVista(f: Fila, ahora: Date, nombres: Map<string, string>): TareaVista 
     lugar: f.lugar,
     venceEn: f.vence_en,
     creadaEn: f.creada_en,
+    iniciadaEn: f.iniciada_en,
     observaciones: f.observaciones,
     indicacionesAdmin: f.indicaciones_admin ?? null,
     terminadaEn: f.terminada_en,
     terminadaPorNombre: f.terminada_por ? (nombres.get(f.terminada_por) ?? null) : null,
-    // R35: el estado depende de terminada, hora límite y responsables; nunca se guarda.
     estado: calcularEstado(
-      { terminada: f.terminada_en !== null, venceEn: f.vence_en, tieneResponsables: responsables.length > 0 },
+      { terminada: f.terminada_en !== null, venceEn: f.vence_en, tieneResponsables: f.tarea_responsables.length > 0,
+        iniciadaEn: f.iniciada_en, tieneActividad: f.tiene_actividad },
       ahora,
     ),
     responsables,

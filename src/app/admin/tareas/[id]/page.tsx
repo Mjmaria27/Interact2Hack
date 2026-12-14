@@ -1,3 +1,4 @@
+import { ActualizarVista } from "@/components/ActualizarVista";
 import { notFound } from "next/navigation";
 import { EncabezadoAdmin } from "@/components/EncabezadoAdmin";
 import { AvisoTemporal } from "@/components/admin/AvisoTemporal";
@@ -22,11 +23,11 @@ export default async function DetalleTareaPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string; desde?: string }>;
+  searchParams: Promise<{ desde?: string }>;
 }) {
   await requerirRol("super_admin", "administrador");
   const { id } = await params;
-  const { error, desde } = await searchParams;
+  const { desde } = await searchParams;
   const lista = desde === "tareas";
   const ahora = new Date();
   const r = await obtenerTarea(await crearClienteServidor(), id, ahora);
@@ -36,17 +37,13 @@ export default async function DetalleTareaPage({
     <>
       <EncabezadoAdmin desdeTareas={lista} />
       <main id="contenido" className="i2h-pagina i2h-pagina--ancha">
-        {r.ok && !error && <AvisoTemporal destino={"/admin/tareas/" + id + (lista ? "?desde=tareas" : "")} />}
+        <ActualizarVista />
+        {r.ok && <AvisoTemporal destino={"/admin/tareas/" + id + (lista ? "?desde=tareas" : "")} />}
         <div className="i2h-titulo-pagina">
           <div>
             <h1>Detalle de tarea</h1>
           </div>
         </div>
-        {error && (
-          <Alerta tipo="error" titulo="No se pudo eliminar.">
-            {error}
-          </Alerta>
-        )}
 
         {!r.ok && (
           <Alerta tipo="error" titulo={r.mensaje} accion={<BotonEnlace href={`/admin/tareas/${id}`}>Reintentar</BotonEnlace>}>
@@ -75,6 +72,8 @@ export default async function DetalleTareaPage({
                   {r.tarea.terminadaPorNombre ? ` · confirmada por ${r.tarea.terminadaPorNombre}` : ""}
                 </p>
               )}
+              <p><strong>Primer inicio:</strong> {r.tarea.iniciadaEn ? formatearFechaHora(r.tarea.iniciadaEn)
+                : r.tarea.tieneActividad ? "Sin fecha verificable" : "Sin iniciar"}</p>
               {r.tarea.indicacionesAdmin && (
                 <p><strong>Indicaciones del administrador:</strong> {r.tarea.indicacionesAdmin}</p>
               )}
@@ -111,16 +110,23 @@ export default async function DetalleTareaPage({
                 terminada: r.tarea.estado === "terminada",
                 responsables: r.tarea.responsableIds.length,
                 tieneActividad: r.tarea.tieneActividad,
+                pasosMarcados: r.tarea.pasosMarcados,
+                iniciadaEn: r.tarea.iniciadaEn,
+                observaciones: r.tarea.observaciones,
               }) ? (
                 <BotonEliminar accion={eliminarTareaAccion.bind(null, id)} nombre={r.tarea.descripcion} />
               ) : (
-                <p className="i2h-meta">
-                  {r.tarea.estado === "terminada"
-                    ? "Una tarea terminada queda archivada y no se puede eliminar."
-                    : r.tarea.responsableIds.length > 0
-                      ? "No se puede eliminar mientras tenga responsables. Retira primero a sus responsables desde «Editar»."
-                      : "No se puede eliminar: ya tiene actividad registrada."}
-                </p>
+                r.tarea.terminadaEn ? <p>La tarea está terminada. Se conserva su historial.</p>
+                : r.tarea.iniciadaEn ? <p>La tarea ya se inició. Se protege el historial, aunque se retiren los responsables.</p>
+                : r.tarea.tieneActividad || r.tarea.pasosMarcados > 0 ? <p>Hay actividad registrada en el checklist. No se puede eliminar.</p>
+                : r.tarea.observaciones !== null ? <p>Se conservan las observaciones de ejecución. No se puede eliminar.</p>
+                : <div className="guia-retiro">
+                    <p>Primero retira a todos los responsables y guarda los cambios. Perderán el acceso y los avisos de esta tarea.</p>
+                    <p>Después, vuelve aquí y confirma la eliminación si la tarea sigue sin iniciar.</p>
+                    <BotonEnlace href={"/admin/tareas/" + id + "/editar" + (lista ? "?desde=tareas" : "") + "#sec-resp"}>
+                      Revisar responsables
+                    </BotonEnlace>
+                  </div>
               )}
             </section>
           </>

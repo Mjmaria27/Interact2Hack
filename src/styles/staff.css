@@ -55,6 +55,7 @@
   & [data-estado="por_vencer"] {
     --c: #ffc857;
   }
+  & [data-estado="pendiente"] { --c: #70d9ff; }
   & [data-estado="en_ejecucion"] {
     --c: #5cf000;
   }

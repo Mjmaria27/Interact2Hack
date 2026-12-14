@@ -12,6 +12,7 @@ const repo = fileURLToPath(new URL("../..", import.meta.url));
 const proyecto = `i2h-spec08-${randomUUID().replaceAll("-", "").slice(0, 16)}`;
 const temporal = join(tmpdir(), proyecto);
 const migraciones = join(repo, "supabase", "migrations");
+const aperturas = "20261214000005_aperturas_notificaciones.sql";
 const etapaFinal = "20261202000004_ejecucion_estudiante.sql";
 const cuentas = [
   "admin@interact2hack.test", "admin2@interact2hack.test", "superadmin@interact2hack.test",
@@ -82,14 +83,14 @@ function dockerLocal() {
 
 function prepararProyecto() {
   const archivos = readdirSync(migraciones).filter((nombre) => nombre.endsWith(".sql")).sort();
-  if (archivos.length !== 4 || archivos.at(-1) !== etapaFinal) {
+  if (archivos.length !== 5 || archivos.at(-2) !== etapaFinal || archivos.at(-1) !== aperturas) {
     throw new Error("Revisa el orden de migraciones antes de preparar el fixture histórico.");
   }
   mkdirSync(temporal);
   comando("supabase", ["init"]);
   const destino = join(temporal, "supabase", "migrations");
   mkdirSync(destino, { recursive: true });
-  for (const archivo of archivos.slice(0, -1)) {
+  for (const archivo of archivos.slice(0, -2)) {
     copyFileSync(join(migraciones, archivo), join(destino, archivo));
   }
   return destino;
@@ -152,6 +153,7 @@ async function ejecutar() {
 
     console.log("Creadas las seis cuentas y la tarea histórica. Aplicando SPEC-08 al proyecto temporal.");
     copyFileSync(join(migraciones, etapaFinal), join(destino, etapaFinal));
+    copyFileSync(join(migraciones, aperturas), join(destino, aperturas));
     comando("supabase", ["migration", "up"]);
     comando("docker", ["exec", "-i", contenedor, "psql", "-X", "-U", "postgres", "-d", "postgres",
       "-v", "ON_ERROR_STOP=1"], {

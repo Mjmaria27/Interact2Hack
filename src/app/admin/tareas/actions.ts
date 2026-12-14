@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import type { ValoresIniciales } from "@/components/admin/FormularioTarea";
 import { isoADatetimeLocal } from "@/domain/formato";
 import { lugarPermitido } from "@/domain/ubicacion-horario";
@@ -118,11 +117,13 @@ export async function cancelarEdicionAccion(id: string, token: string) {
   return gestionarBloqueoTarea(await crearClienteServidor(), id, "liberar", token);
 }
 
-/** Eliminar (R17, R19): la base de datos decide; si rechaza, se vuelve al detalle con el motivo. */
-export async function eliminarTareaAccion(id: string): Promise<void> {
+/** R17 y R19 se vuelven a comprobar durante el DELETE. */
+export async function eliminarTareaAccion(id: string) {
   await requerirRol(...ROLES_ADMIN);
-  const r = await eliminarTarea(await crearClienteServidor(), id);
-  if (!r.ok) redirect(`/admin/tareas/${id}?error=${encodeURIComponent(r.mensaje)}`);
+  const resultado = await eliminarTarea(await crearClienteServidor(), id);
+  if (!resultado.ok) return resultado;
   revalidatePath("/admin");
-  redirect("/admin?aviso=eliminada");
+  revalidatePath("/admin/tareas/" + id);
+  revalidatePath("/estudiante", "layout");
+  return resultado;
 }

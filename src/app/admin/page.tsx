@@ -1,9 +1,10 @@
+import { ActualizarVista } from "@/components/ActualizarVista";
 import Link from "next/link";
 import { AvisoTemporal } from "@/components/admin/AvisoTemporal";
 import { BarraAdmin } from "@/components/admin/BarraAdmin";
 import { GestionTareas } from "@/components/admin/GestionTareas";
 import { ResumenInteractivo } from "@/components/admin/ResumenInteractivo";
-import { Alerta, AvisoExito } from "@/components/ui/Alerta";
+import { Alerta } from "@/components/ui/Alerta";
 import { requerirRol } from "@/server/auth";
 import { crearClienteServidor } from "@/server/supabase/server";
 import { obtenerTablero } from "@/server/tareas";
@@ -13,10 +14,10 @@ import { formatearFechaHora } from "@/domain/formato";
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ aviso?: string; vista?: string; estado?: string }>;
+  searchParams: Promise<{ vista?: string; estado?: string }>;
 }) {
   await requerirRol("super_admin", "administrador");
-  const { aviso, vista, estado } = await searchParams;
+  const { vista, estado } = await searchParams;
   const personas = vista === "estudiantes";
   const db = await crearClienteServidor();
   const resultado = await obtenerTablero(db);
@@ -24,13 +25,29 @@ export default async function AdminPage({
   const tareas = resultado.ok
     ? resultado.grupos.flatMap((g) =>
         g.tareas.map(
-          ({ id, estado, descripcion, lugar, responsables, venceEn, pasosMarcados, pasosTotales }) => ({
+          ({
+            id,
+            estado,
+            descripcion,
+            lugar,
+            responsables,
+            venceEn,
+            iniciadaEn,
+            tieneActividad,
+            pasosMarcados,
+            pasosTotales,
+          }) => ({
             id,
             estado,
             descripcion,
             lugar,
             responsables,
             fecha: formatearFechaHora(venceEn),
+            inicio: iniciadaEn
+              ? formatearFechaHora(iniciadaEn)
+              : tieneActividad
+                ? "Sin fecha verificable"
+                : null,
             pasosMarcados,
             pasosTotales,
           }),
@@ -41,8 +58,9 @@ export default async function AdminPage({
     <>
       <BarraAdmin activo={vista ?? "tablero"} />
       <main id="contenido">
+        <ActualizarVista />
         {resultado.ok && !vista && <AvisoTemporal destino="/admin" />}
-        {aviso === "eliminada" && <AvisoExito>Tarea eliminada</AvisoExito>}
+        {resultado.ok && vista === "todas" && <AvisoTemporal destino="/admin?vista=todas" />}
         <div className="top">
           <div>
             <div className="eyebrow">ADMINISTRACIÓN / STAFF</div>

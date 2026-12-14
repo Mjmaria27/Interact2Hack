@@ -1,5 +1,7 @@
 # SPEC-08 · Checklist y confirmación de tareas
 
+> **Actualización de inicio.** Con la migración 05, la primera apertura válida del detalle también acredita el inicio compartido, incluso con cero marcas. Las reglas originales de primera marca siguen vigentes para clientes anteriores. Véase [aperturas, avisos y publicación](../diseno/pendientes-notificaciones/README.md).
+
 **Issue:** [#14](https://github.com/Mjmaria27/Interact2Hack/issues/14) · **Rama:** `feat/spec-08-student-checklist` · **Dependencias:** SPEC-03, SPEC-04, SPEC-05, SPEC-06 y SPEC-07.
 
 **Estado:** desarrollo validado en el commit `342bef9` del PR #26. El borrador está conectado a las operaciones de servidor de guardar y confirmar. La migración `20261202000004_ejecucion_estudiante.sql` se aplicó y verificó en Supabase local desechable y sigue pendiente en Supabase compartido. Sin el esquema de ejecución, los controles de escritura permanecen deshabilitados.

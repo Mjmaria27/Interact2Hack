@@ -18,8 +18,12 @@ export function puedeEliminarTarea(t: {
   terminada: boolean;
   responsables: number;
   tieneActividad: boolean;
+  iniciadaEn: string | null;
+  observaciones: string | null;
+  pasosMarcados: number;
 }): boolean {
-  return !t.terminada && t.responsables === 0 && !t.tieneActividad;
+  return !t.terminada && t.responsables === 0 && !t.tieneActividad
+    && t.iniciadaEn === null && t.observaciones === null && t.pasosMarcados === 0;
 }
 
 /** R43, R47, R29: solo un estudiante responsable marca pasos de una tarea no terminada. */

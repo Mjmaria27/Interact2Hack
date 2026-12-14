@@ -12,16 +12,20 @@ type Ficha = {
   lugar: string;
   fechaHora: string;
   venceEn: string;
+  iniciada: boolean;
   marcados: number;
   total: number;
   bloqueada: boolean;
 };
-function protegerBorrador(evento: { preventDefault: () => void }) {
+export function protegerBorrador(evento: { preventDefault: () => void }) {
   if (
     document.querySelector("[data-borrador=true]") &&
     !window.confirm("Tienes cambios sin guardar. ¿Descartarlos?")
-  )
+  ) {
     evento.preventDefault();
+    return false;
+  }
+  return true;
 }
 export function Volver() {
   return (
@@ -37,7 +41,7 @@ export function Bandeja({ tareas, actual }: { tareas: Ficha[]; actual?: string }
     <section className="listpane" aria-label="Bandeja de tareas">
       <h2>Bandeja de tareas</h2>
       <div className="filtros">
-        {(["vencida", "por_vencer", "en_ejecucion", "terminada"] as const).map((e) => (
+        {(["vencida", "por_vencer", "pendiente", "en_ejecucion", "terminada"] as const).map((e) => (
           <button key={e} data-estado={e} aria-pressed={grupo === e} onClick={() => elegir(e)}>
             <span className="dot" />
             <strong>{categorias[e]}</strong>
@@ -55,6 +59,7 @@ export function Bandeja({ tareas, actual }: { tareas: Ficha[]; actual?: string }
         {visibles.map((t) => (
           <Link
             className="task"
+            prefetch={false}
             data-estado={t.estado}
             href={"/estudiante/tareas/" + t.id}
             key={t.id}
@@ -66,6 +71,7 @@ export function Bandeja({ tareas, actual }: { tareas: Ficha[]; actual?: string }
               <span className="abrir">Ver detalle →</span>
             </div>
             <strong>{t.descripcion}</strong>
+            {t.estado === "por_vencer" && <span>{t.iniciada ? "En ejecución" : "Pendiente"}</span>}
             <time className="muted" dateTime={t.venceEn}>
               Plazo · {t.fechaHora}
             </time>

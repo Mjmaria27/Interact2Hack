@@ -282,6 +282,9 @@ textarea.i2h-entrada {
 .i2h-chip--vencida {
   --i2h-chip-color: var(--i2h-st-vencida);
 }
+.i2h-chip--pendiente {
+  --i2h-chip-color: #70d9ff;
+}
 .i2h-chip--por-vencer {
   --i2h-chip-color: var(--i2h-st-por-vencer);
 }

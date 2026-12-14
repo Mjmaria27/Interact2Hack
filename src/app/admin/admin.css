@@ -116,7 +116,7 @@
   }
   & .summary {
     display: grid;
-    grid-template-columns: 1.4fr repeat(3, 1fr);
+    grid-template-columns: 1.6fr repeat(4, minmax(0, 1fr));
     gap: 12px;
     margin: 28px 0;
   }
@@ -379,6 +379,7 @@
       margin-left: 180px;
       padding: 24px;
     }
+    & .metric:first-child { grid-column: 1 / -1; }
     & .summary,
     & .task {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -460,15 +461,46 @@
     }
   }
   @media (max-width: 430px) {
-    & .summary {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    & .metric:first-child {
-      grid-column: 1/-1;
-    }
     & .metric a {
       padding: 4px;
       font-size: 12px;
+    }
+  }
+}
+
+.admin-ui {
+  & .guia-retiro {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    overflow-wrap: anywhere;
+  }
+  & .confirmar-borrado {
+    width: min(460px, 92vw);
+    max-height: 85dvh;
+    margin: auto;
+    padding: 22px;
+    border: 1px solid #8562b8;
+    border-radius: 16px;
+    background: #120c1b;
+    overflow-wrap: anywhere;
+  }
+  & .confirmar-borrado .i2h-acciones {
+    margin-top: 18px;
+  }
+  & .i2h-btn--destructivo {
+    border-radius: 10px;
+    min-height: 48px;
+  }
+  @media (max-width: 480px) {
+    & .confirmar-borrado .i2h-acciones {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .confirmar-borrado button,
+    & .guia-retiro a,
+    & .i2h-btn--destructivo {
+      width: 100%;
     }
   }
 }

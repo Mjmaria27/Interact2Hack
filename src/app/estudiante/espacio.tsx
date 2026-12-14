@@ -1,3 +1,4 @@
+import { Apertura } from "./avisos";
 import { ORDEN_ESTADOS } from "@/domain/estado";
 import { notFound } from "next/navigation";
 import { Alerta } from "@/components/ui/Alerta";
@@ -24,6 +25,7 @@ export async function Espacio({ id }: { id?: string }) {
       venceEn: t.vence_en,
       descripcion: t.descripcion,
       lugar: t.lugar,
+      iniciada: !!t.iniciada_en || t.tiene_actividad,
       marcados: pasosMarcados,
       total: t.pasos.length,
       bloqueada: estado === "vencida" && !!baseEjecucionEstudiante(t, perfil.id, ahora).bloqueo,
@@ -56,7 +58,9 @@ export async function Espacio({ id }: { id?: string }) {
         {tarea && (
           <section className="detail" aria-label="Detalle de tarea">
             <Volver />
-            <Detalle tarea={tarea} perfilId={perfil.id} ahora={ahora} />
+            <Apertura key={tarea.id} id={tarea.id}>
+              <Detalle tarea={tarea} perfilId={perfil.id} ahora={ahora} />
+            </Apertura>
           </section>
         )}
       </div>
@@ -84,7 +88,9 @@ function Detalle({
             ? "Solo lectura"
             : tarea.iniciada_en
               ? "Inicio registrado"
-              : "Pendiente de inicio"}
+              : tarea.tiene_actividad
+                ? "Inicio sin fecha verificable"
+                : "Pendiente de inicio"}
         </span>
       </div>
       <h2>{tarea.descripcion}</h2>
@@ -98,7 +104,7 @@ function Detalle({
         <p className="estudiante-observaciones">{tarea.indicaciones_admin || "Sin indicaciones."}</p>
       </div>
       {base.vencida && !base.bloqueo && (
-        <p className="notice">Puedes continuar porque comenzaste antes del vencimiento.</p>
+        <p className="notice">Puedes continuar porque el equipo inició la tarea antes del vencimiento.</p>
       )}
       <div className="estudiante-bloque">
         <strong>Checklist</strong>
