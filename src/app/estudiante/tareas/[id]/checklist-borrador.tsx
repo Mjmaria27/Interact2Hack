@@ -204,7 +204,7 @@ export function ChecklistBorrador({ tareaId, titulo, inicial, escribirAction, co
         </>
       ) : (
         <>
-          <div role="status">
+          <div role="status" data-borrador={sinGuardar}>
             <Progreso variante="detalle" marcados={borrador.marcados} total={base.pasos.length} cambiosSinGuardar={sinGuardar} />
           </div>
           <ChecklistEstudiante
@@ -237,16 +237,16 @@ export function ChecklistBorrador({ tareaId, titulo, inicial, escribirAction, co
               </div>
             </div>
           )}
-          <div className="estudiante-bloque">
+          <div className="estudiante-bloque acciones-pasos">
             <div>
-              <Boton id={`${id}-guardar`} disabled={pendiente !== null}
+              <Boton id={`${id}-guardar`} variante={sinGuardar ? "primario" : "secundario"} disabled={pendiente !== null}
                 bloqueadoPorMotivo={motivoComun ?? (!sinGuardar ? "No hay cambios que guardar." : undefined)}
                 onClick={() => escribir("guardar")}>
                 {pendiente === "guardar" ? "Guardando…" : "Guardar avance"}
               </Boton>
             </div>
             <div>
-              <Boton id={`${id}-confirmar`} variante="primario" bloque aria-haspopup="dialog"
+              <Boton id={`${id}-confirmar`} variante={sinGuardar ? "secundario" : "primario"} bloque aria-haspopup="dialog"
                 disabled={pendiente !== null}
                 bloqueadoPorMotivo={motivoComun ?? (!borrador.checklistCompleto ? `Pasos pendientes para confirmar: ${borrador.faltan}.` : undefined)}
                 onClick={() => dialogo.current?.showModal()}>

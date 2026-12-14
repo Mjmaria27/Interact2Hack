@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { Big_Shoulders, Sora } from "next/font/google";
 import "@/styles/tokens.css";
 import "./globals.css";
+import "@/styles/staff.css";
 import "@/styles/components.css";
 
 // Big Shoulders Display (brand board) se publica hoy en Google Fonts como «Big Shoulders», variable con eje opsz;
-// el corte Display se obtiene con opsz 72 (ver components.css). Sora: solo 400 y 600 (DESIGN.md §4.4).
+// el corte Display se obtiene con opsz 72 (ver components.css). Sora: 400, 600 y 700 (DESIGN.md §4.4).
 const bigShoulders = Big_Shoulders({
   subsets: ["latin"],
   weight: "variable",
@@ -15,7 +16,7 @@ const bigShoulders = Big_Shoulders({
 });
 const sora = Sora({
   subsets: ["latin"],
-  weight: ["400", "600"],
+  weight: ["400", "600", "700"],
   variable: "--font-sora",
   display: "swap",
 });

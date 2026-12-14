@@ -12,6 +12,7 @@ const fechaHora = new Intl.DateTimeFormat("es-EC", {
   ...zonaHoraria,
   dateStyle: "medium",
   timeStyle: "short",
+  hourCycle: "h23",
 });
 const relativo = new Intl.RelativeTimeFormat("es-EC", { style: "short" });
 

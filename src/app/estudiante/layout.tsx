@@ -1,23 +1,37 @@
-import type { ReactNode } from "react";
-import { Encabezado } from "@/components/ui/Encabezado";
+import Link from "next/link";
+import { Marca } from "@/components/ui/Marca";
+import { requerirRol } from "@/server/auth";
 import { BotonEnvio } from "@/components/ui/BotonEnvio";
 import { cerrarSesion } from "../login/actions";
-import { NavegacionEstudiante } from "./navegacion";
 import "./estudiante.css";
-
-export default function EstudianteLayout({ children }: { children: ReactNode }) {
+export default async function EstudianteLayout({ children }: { children: React.ReactNode }) {
+  const { nombre } = await requerirRol("estudiante");
+  const iniciales = nombre
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join("")
+    .toUpperCase();
   return (
     <div className="estudiante">
-      <Encabezado>
-        <NavegacionEstudiante variante="superior" />
-        <form action={cerrarSesion}>
-          <BotonEnvio variante="secundario" textoCargando="Cerrando sesión…">
-            Cerrar sesión
-          </BotonEnvio>
-        </form>
-      </Encabezado>
+      <header>
+        <div>
+          <Marca />
+          <div className="profile">
+            <Link href="/cuenta" aria-label={"Mi cuenta: " + nombre}>
+              <span className="avatar">{iniciales}</span>
+              <span className="muted">{nombre} · Estudiante</span>
+            </Link>
+            <form action={cerrarSesion}>
+              <BotonEnvio variante="secundario" textoCargando="Saliendo…">
+                Salir
+              </BotonEnvio>
+            </form>
+          </div>
+        </div>
+      </header>
       {children}
-      <NavegacionEstudiante variante="inferior" />
     </div>
   );
 }

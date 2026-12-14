@@ -1,11 +1,12 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { UbicacionHorario } from "./UbicacionHorario";
 import { useRouter } from "next/navigation";
 import type { abrirEdicionAccion, EstadoFormulario, renovarEdicionAccion } from "@/app/admin/tareas/actions";
 import { Alerta } from "@/components/ui/Alerta";
 import { Boton, BotonEnlace } from "@/components/ui/Boton";
-import { AreaTexto, Campo } from "@/components/ui/Campo";
+import { AreaTexto } from "@/components/ui/Campo";
 import { IconoAlerta } from "@/components/ui/iconos";
 import { datetimeLocalAIso } from "@/domain/formato";
 import { LIMITES, validarTarea } from "@/domain/tarea-form";
@@ -246,8 +247,9 @@ export function FormularioTarea({
 
   const irACampo = (campo: string) => (e: React.MouseEvent) => {
     e.preventDefault();
-    const el =
-      campo === "pasos"
+    const el = campo === "vence"
+      ? document.querySelector<HTMLElement>(".fecha :invalid") ?? document.getElementById("fecha")
+      : campo === "pasos"
         ? document.querySelector<HTMLElement>("[data-paso]")
         : campo === "responsables"
           ? document.getElementById("filtro-responsables")
@@ -339,34 +341,14 @@ export function FormularioTarea({
                 error={errores.indicacionesAdmin}
               />
             )}
-            <Campo
-              etiqueta="Lugar o aula"
-              obligatorio
-              name="lugar"
-              value={lugar}
-              onChange={(e) => {
-                setLugar(e.target.value);
-                corregir("lugar");
-              }}
-              error={errores.lugar}
-            />
-            <Campo
-              etiqueta="Vencimiento"
-              obligatorio
-              type="datetime-local"
-              name="vence"
-              value={vence}
-              onChange={(e) => {
-                setVence(e.target.value);
-                setYaPaso(esPasado(e.target.value));
-                corregir("vence");
-              }}
-              ayuda={
-                yaPaso
-                  ? "Esa hora ya pasó: la tarea aparecerá como vencida. (Hora de Ecuador.)"
-                  : "Hora de Ecuador."
-              }
-              error={errores.vence}
+            <UbicacionHorario
+              anterior={base.lugar}
+              lugar={lugar}
+              vence={vence}
+              errores={errores}
+              yaPaso={yaPaso}
+              cambiarLugar={(valor) => { setLugar(valor); corregir("lugar"); }}
+              cambiarVence={(valor) => { setVence(valor); setYaPaso(esPasado(valor)); corregir("vence"); }}
             />
           </section>
 
