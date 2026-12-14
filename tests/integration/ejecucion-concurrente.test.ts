@@ -158,6 +158,70 @@ describe.skipIf(!habilitadas)("SPEC-08: identidad, concurrencia y persistencia",
     };
   }
 
+  async function avisos(cliente: SupabaseClient, tarea: string) {
+    const res = await cliente.from("avisos_asignacion").select("id, estudiante_id, leido_en, tareas(descripcion)").eq("tarea_id", tarea);
+    expect(res.error).toBeNull();
+    return res.data!;
+  }
+
+  it("entrega una notificación privada por responsable y separa lectura e inicio", async () => {
+    const id = await nuevaTarea();
+    const propios = await avisos(estudiante1, id);
+    expect(propios).toHaveLength(1);
+    expect(propios[0]).toMatchObject({ estudiante_id: responsable1.id, leido_en: null });
+    const aviso = propios[0].id;
+    for (const cliente of [admin, superadmin, ajeno, estudiante2]) {
+      expect((await avisos(cliente, id)).some(a => a.id === aviso)).toBe(false);
+      expect((await cliente.rpc("leer_aviso", { p_aviso: aviso })).data).toBe(false);
+    }
+    for (const cliente of [anon, admin, ajeno]) {
+      expect((await cliente.rpc("abrir_tarea_estudiante", { p_tarea: id })).error).toBeTruthy();
+    }
+    expect((await estudiante1.from("avisos_asignacion").update({ leido_en: null }).eq("id", aviso)).error).toBeTruthy();
+    expect((await estudiante1.rpc("leer_aviso", { p_aviso: aviso })).data).toBe(true);
+    const nuevaSesion = await entrar("estudiante1@interact2hack.test");
+    expect((await avisos(nuevaSesion, id))[0].leido_en).toBeTruthy();
+    expect((await avisos(estudiante2, id))[0].leido_en).toBeNull();
+    expect((await leerTarea(id)).iniciada_en).toBeNull();
+  });
+
+  it("serializa aperturas simultáneas y conserva el inicio al vencer y confirmar", async () => {
+    const id = await nuevaTarea(["Paso"]);
+    const abrir = (c: SupabaseClient) => c.rpc("abrir_tarea_estudiante", { p_tarea: id });
+    const resultados = await Promise.all([abrir(estudiante1), abrir(estudiante2), abrir(estudiante1)]);
+    const inicio = resultados[0].data;
+    expect(inicio).toBeTruthy();
+    for (const r of resultados) expect(r.data).toBe(inicio);
+    const autor = async () => (await admin.from("tareas").select("iniciada_por").eq("id", id).single()).data?.iniciada_por;
+    const primero = await autor();
+    expect([responsable1.id, responsable2.id]).toContain(primero);
+    const base = await estado(id);
+    expect(base.tarea.iniciada_en).toBe(inicio);
+    expect(base.pasos[0].marcado_en).toBeNull();
+    const token = (await admin.rpc("gestionar_bloqueo_tarea", { p_operacion: "adquirir", p_tarea: id })).data;
+    expect((await admin.rpc("actualizar_tarea_admin", {
+      ...edicion(id, base), p_token: token, p_vence_en: new Date(Date.now() - 1000).toISOString(),
+    })).error).toBeNull();
+    for (const c of [estudiante1, estudiante2]) {
+      const lista = await avisos(c, id);
+      expect(lista).toHaveLength(1);
+      expect(lista[0].leido_en).toBeTruthy();
+    }
+    expect((await ejecutar(estudiante2, id, "guardar_avance_estudiante", [cambio(base.pasos[0], true)])).error).toBeNull();
+    expect((await ejecutar(estudiante1, id, "confirmar_tarea_estudiante")).data?.estado).toBe("confirmada");
+    expect((await abrir(estudiante2)).data).toBe(inicio);
+    expect(await autor()).toBe(primero);
+  });
+
+  it("consultar una tarea vencida no habilita su inicio", async () => {
+    const id = await nuevaTarea(["Paso"], true);
+    const apertura = await estudiante1.rpc("abrir_tarea_estudiante", { p_tarea: id });
+    expect(apertura.error).toBeNull();
+    expect((await leerTarea(id)).iniciada_en).toBeNull();
+    expect((await avisos(estudiante1, id))[0].leido_en).toBeTruthy();
+    expect((await ejecutar(estudiante1, id, "guardar_avance_estudiante", [cambio((await leerPasos(id))[0], true)])).error).toBeTruthy();
+  });
+
   it("protege el vínculo de Auth y permite crear un perfil sin vincular", async () => {
     for (const sesion of [admin, superadmin]) {
       const modificacion = await sesion.from("perfiles").update({ auth_id: null })
@@ -292,6 +356,9 @@ describe.skipIf(!habilitadas)("SPEC-08: identidad, concurrencia y persistencia",
       ...edicion(tarea, anterior), p_responsables: [responsable2.id],
     });
     expect(retiro.error).toBeNull();
+    expect(await avisos(estudiante1, tarea)).toHaveLength(0);
+    expect(await avisos(estudiante2, tarea)).toHaveLength(1);
+    expect((await estudiante1.rpc("abrir_tarea_estudiante", { p_tarea: tarea })).error?.code).toBe("P0801");
     const editar = await ejecutar(estudiante1, tarea, "guardar_avance_estudiante", [cambio(anterior.pasos[0], false)]);
     expect(editar.error?.code).toBe("P0801");
     const confirmar = await ejecutar(estudiante1, tarea, "confirmar_tarea_estudiante");

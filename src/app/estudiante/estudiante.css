@@ -108,7 +108,7 @@
     grid-column: 1/-1;
   }
   & .workspace:not(.open) .filtros {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   & .workspace:not(.open) .category-tasks {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
@@ -429,4 +429,101 @@
 .estudiante .acciones-pasos {
   scroll-margin-block: 84px 20px;
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.estudiante {
+  & .campana,
+  & .avisos button {
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 12px;
+    color: #f4edff;
+    background: #201330;
+    border: 1px solid #8562b8;
+    cursor: pointer;
+  }
+  & .campana {
+    position: relative;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+  }
+  & .campana span {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    background: #83ff37;
+    color: #100b17;
+    font-weight: 700;
+    font-size: 12px;
+    padding: 2px 5px;
+    border-radius: 14px;
+    min-width: 20px;
+  }
+  & .contador-avisos {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  & .avisos {
+    margin: auto;
+    padding: 18px;
+    width: min(440px, 92vw);
+    max-height: 78dvh;
+    border-radius: 18px;
+    background: #120c1b;
+    color: white;
+    border: 1px solid #8562b8;
+    overflow-wrap: anywhere;
+  }
+  & .avisos::backdrop {
+    background: #050208bc;
+  }
+  & .avisos h2 {
+    font-size: 24px;
+  }
+  & .avisos article {
+    border-top: 1px solid #473357;
+    margin-top: 14px;
+    padding-top: 14px;
+  }
+  & .avisos small {
+    color: #c6b9da;
+  }
+  & .avisos article a {
+    display: block;
+    padding: 10px 0;
+    font-weight: 700;
+  }
+  & .avisos article button {
+    padding: 6px 10px;
+    font-size: 13px;
+    color: #c7afff;
+  }
+  & .filtros strong {
+    overflow-wrap: anywhere;
+  }
+  @media (max-width: 420px) {
+    & header > div {
+      gap: 4px;
+      padding: 14px 10px;
+    }
+    & .profile {
+      gap: 7px;
+    }
+    & .logo {
+      font-size: 18px;
+    }
+    & .profile .i2h-btn {
+      padding: 8px;
+      min-height: 44px;
+    }
+  }
+}
+
+.estudiante .workspace.open .filtros button:last-child { grid-column: 1 / -1; }
+@media (max-width: 800px) {
+  .estudiante .filtros button:last-child { grid-column: 1 / -1; }
 }

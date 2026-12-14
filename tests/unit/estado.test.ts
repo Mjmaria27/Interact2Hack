@@ -75,7 +75,7 @@ describe("R37 · agrupación y orden", () => {
     mk("ee", "en_ejecucion", 200),
   ]);
   it("los grupos van en el orden vencidas, por vencer, en ejecución, sin asignar, terminadas", () => {
-    expect(grupos.map((g) => g.estado)).toEqual(["vencida", "por_vencer", "en_ejecucion", "sin_asignar", "terminada"]);
+    expect(grupos.map((g) => g.estado)).toEqual(["vencida", "por_vencer", "pendiente", "en_ejecucion", "sin_asignar", "terminada"]);
   });
   it("«por vencer» va de la hora límite más cercana a la más lejana (S-25)", () => {
     expect(grupos[1].tareas.map((x) => x.id)).toEqual(["pv-cerca", "pv-lejos"]);
@@ -118,4 +118,15 @@ describe("etiqueta de día (hora de Ecuador)", () => {
   });
   it("otro día: fecha corta", () => expect(etiquetaDia("2026-12-10T15:00:00Z", ahora)).toMatch(/10/));
   it("día completo", () => expect(formatearDiaCompleto(ahora)).toMatch(/^Miércoles/));
+});
+
+it("distingue una asignación pendiente, el inicio compartido y la actividad histórica", () => {
+  const ahora = new Date(0);
+  const base = { venceEn: new Date(3600000), tieneResponsables: true, terminada: false, iniciadaEn: null };
+  expect(calcularEstado(base, ahora)).toBe("pendiente");
+  expect(calcularEstado({ ...base, iniciadaEn: ahora.toISOString() }, ahora)).toBe("en_ejecucion");
+  expect(calcularEstado({ ...base, tieneActividad: true }, ahora)).toBe("en_ejecucion");
+  expect(calcularEstado(base, new Date(1800000))).toBe("por_vencer");
+  expect(calcularEstado(base, base.venceEn)).toBe("vencida");
+  expect(calcularEstado({ ...base, tieneResponsables: false }, ahora)).toBe("sin_asignar");
 });

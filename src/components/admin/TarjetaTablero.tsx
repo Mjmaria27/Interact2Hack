@@ -5,7 +5,7 @@ import { textoEstado } from "@/components/ui/EstadoBadge";
 export type Ficha = Pick<
   TareaVista,
   "id" | "estado" | "descripcion" | "lugar" | "responsables" | "pasosMarcados" | "pasosTotales"
-> & { fecha: string };
+> & { fecha: string; inicio: string | null };
 export function TarjetaTablero({ t }: { t: Ficha }) {
   return (
     <article className="task" data-estado={t.estado}>
@@ -18,6 +18,13 @@ export function TarjetaTablero({ t }: { t: Ficha }) {
         <div className="muted">Responsables</div>
         {t.responsables.join(", ") || "Sin asignar"}
         <div className="muted">{t.fecha}</div>
+        {t.inicio ? (
+          <div className="muted">Inicio · {t.inicio}</div>
+        ) : (
+          t.estado === "por_vencer" && (
+            <div className="muted">{t.responsables.length ? "Pendiente" : "Sin asignar"}</div>
+          )
+        )}
       </div>
       <div>
         {t.pasosMarcados} de {t.pasosTotales} pasos

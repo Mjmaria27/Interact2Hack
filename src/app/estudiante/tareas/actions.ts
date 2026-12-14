@@ -42,3 +42,25 @@ export async function consultarEjecucionEstudiante(tareaId: string): Promise<Lec
     return { estado: "error_recuperable" };
   }
 }
+
+export async function registrarApertura(id: string) {
+  const perfil = await obtenerPerfilActual();
+  if (perfil?.rol !== "estudiante") return false;
+  const db = await crearClienteServidor();
+  const { error } = await db.rpc("abrir_tarea_estudiante", { p_tarea: id });
+  if (error) return false;
+  revalidatePath("/estudiante", "layout");
+  revalidatePath("/admin");
+  revalidatePath("/admin/tareas/" + id);
+  return true;
+}
+
+export async function marcarLeida(id: string) {
+  const perfil = await obtenerPerfilActual();
+  if (perfil?.rol !== "estudiante") return false;
+  const db = await crearClienteServidor();
+  const { data, error } = await db.rpc("leer_aviso", { p_aviso: id });
+  if (error || data !== true) return false;
+  revalidatePath("/estudiante", "layout");
+  return true;
+}

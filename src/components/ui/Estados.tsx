@@ -2,6 +2,7 @@ import type { EstadoTarea } from "@/domain/tipos";
 export const categorias: Record<EstadoTarea, string> = {
   vencida: "Vencidas",
   por_vencer: "Por vencer",
+  pendiente: "Pendientes",
   en_ejecucion: "En ejecución",
   sin_asignar: "Sin asignar",
   terminada: "Terminadas",

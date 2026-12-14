@@ -68,7 +68,7 @@ describe.skipIf(!configurado)("Gestión de tareas: crear, asignar, editar y elim
     if (!r.ok) throw new Error("sin tablero");
     const t = r.tareas.find((x) => x.id === id)!;
     expect(t).toMatchObject({
-      estado: "en_ejecucion", lugar: "Aula de pruebas", pasosTotales: 3, pasosMarcados: 0,
+      estado: "pendiente", lugar: "Aula de pruebas", pasosTotales: 3, pasosMarcados: 0,
       indicacionesAdmin: "Acceso norte", observaciones: null,
     });
     expect(t.responsables).toEqual(["Estudiante Demo 1", "Estudiante Demo 2"]);

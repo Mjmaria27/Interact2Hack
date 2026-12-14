@@ -1,3 +1,4 @@
+import { ActualizarVista } from "@/components/ActualizarVista";
 import { notFound } from "next/navigation";
 import { EncabezadoAdmin } from "@/components/EncabezadoAdmin";
 import { AvisoTemporal } from "@/components/admin/AvisoTemporal";
@@ -36,6 +37,7 @@ export default async function DetalleTareaPage({
     <>
       <EncabezadoAdmin desdeTareas={lista} />
       <main id="contenido" className="i2h-pagina i2h-pagina--ancha">
+        <ActualizarVista />
         {r.ok && !error && <AvisoTemporal destino={"/admin/tareas/" + id + (lista ? "?desde=tareas" : "")} />}
         <div className="i2h-titulo-pagina">
           <div>
@@ -75,6 +77,8 @@ export default async function DetalleTareaPage({
                   {r.tarea.terminadaPorNombre ? ` · confirmada por ${r.tarea.terminadaPorNombre}` : ""}
                 </p>
               )}
+              <p><strong>Primer inicio:</strong> {r.tarea.iniciadaEn ? formatearFechaHora(r.tarea.iniciadaEn)
+                : r.tarea.tieneActividad ? "Sin fecha verificable" : "Sin iniciar"}</p>
               {r.tarea.indicacionesAdmin && (
                 <p><strong>Indicaciones del administrador:</strong> {r.tarea.indicacionesAdmin}</p>
               )}

@@ -1,3 +1,4 @@
+import { ActualizarVista } from "@/components/ActualizarVista";
 import Link from "next/link";
 import { AvisoTemporal } from "@/components/admin/AvisoTemporal";
 import { BarraAdmin } from "@/components/admin/BarraAdmin";
@@ -24,13 +25,29 @@ export default async function AdminPage({
   const tareas = resultado.ok
     ? resultado.grupos.flatMap((g) =>
         g.tareas.map(
-          ({ id, estado, descripcion, lugar, responsables, venceEn, pasosMarcados, pasosTotales }) => ({
+          ({
+            id,
+            estado,
+            descripcion,
+            lugar,
+            responsables,
+            venceEn,
+            iniciadaEn,
+            tieneActividad,
+            pasosMarcados,
+            pasosTotales,
+          }) => ({
             id,
             estado,
             descripcion,
             lugar,
             responsables,
             fecha: formatearFechaHora(venceEn),
+            inicio: iniciadaEn
+              ? formatearFechaHora(iniciadaEn)
+              : tieneActividad
+                ? "Sin fecha verificable"
+                : null,
             pasosMarcados,
             pasosTotales,
           }),
@@ -41,6 +58,7 @@ export default async function AdminPage({
     <>
       <BarraAdmin activo={vista ?? "tablero"} />
       <main id="contenido">
+        <ActualizarVista />
         {resultado.ok && !vista && <AvisoTemporal destino="/admin" />}
         {aviso === "eliminada" && <AvisoExito>Tarea eliminada</AvisoExito>}
         <div className="top">

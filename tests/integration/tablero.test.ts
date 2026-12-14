@@ -50,6 +50,7 @@ describe.skipIf(!configurado)("Tablero: estados, prioridades y permisos (Supabas
     await crear("porvencer-cerca", 10, [id1]);
     await crear("porvencer-lejos", 25, []);
     await crear("en-ejecucion", 180, [id2]);
+    expect((await e2.rpc("abrir_tarea_estudiante", { p_tarea: ids["en-ejecucion"] })).error).toBeNull();
     await crear("sin-asignar", 240, []);
     // Terminada con hora límite ya pasada: R35 → «terminada» gana a «vencida».
     await crear("terminada", 180, [id1], ["x", "y"]);
@@ -101,7 +102,7 @@ describe.skipIf(!configurado)("Tablero: estados, prioridades y permisos (Supabas
   it("agrupa en el orden de R37 y ordena «por vencer» de más cercana a más lejana", async () => {
     const r = await obtenerTablero(ad);
     if (!r.ok) throw new Error("sin tablero");
-    expect(r.grupos.map((g) => g.estado)).toEqual(["vencida", "por_vencer", "en_ejecucion", "sin_asignar", "terminada"]);
+    expect(r.grupos.map((g) => g.estado)).toEqual(["vencida", "por_vencer", "pendiente", "en_ejecucion", "sin_asignar", "terminada"]);
     const idsPV = r.grupos[1].tareas.filter((t) => t.descripcion.startsWith(marca)).map((t) => t.id);
     expect(idsPV).toEqual([ids["porvencer-cerca"], ids["porvencer-lejos"]]);
     for (const g of r.grupos) for (const t of g.tareas) expect(t.estado).toBe(g.estado);
