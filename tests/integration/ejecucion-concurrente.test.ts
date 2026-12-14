@@ -164,6 +164,48 @@ describe.skipIf(!habilitadas)("SPEC-08: identidad, concurrencia y persistencia",
     return res.data!;
   }
 
+  async function retirarTodos(id: string) {
+    const base = await estado(id);
+    const bloqueo = await admin.rpc("gestionar_bloqueo_tarea", { p_operacion: "adquirir", p_tarea: id });
+    const retiro = await admin.rpc("actualizar_tarea_admin", {
+      ...edicion(id, base), p_token: bloqueo.data, p_responsables: [],
+    });
+    expect(retiro.error).toBeNull();
+  }
+
+  it("R17: retirar asignaciones revoca solo sus avisos y dos borrados no pueden tener éxito", async () => {
+    const id = await nuevaTarea();
+    const otra = await nuevaTarea();
+    const borrar = (sesion: SupabaseClient) => sesion.from("tareas").delete().eq("id", id).select("id");
+    expect((await borrar(estudiante1)).data).toEqual([]);
+    expect((await borrar(admin)).error?.message).toContain("R17");
+    await retirarTodos(id);
+    const bloqueo = await admin2.rpc("gestionar_bloqueo_tarea", { p_operacion: "adquirir", p_tarea: id });
+    expect((await borrar(admin)).error?.message).toContain("R18");
+    await admin2.rpc("gestionar_bloqueo_tarea", { p_operacion: "liberar", p_tarea: id, p_token: bloqueo.data });
+    const respuestas = await Promise.all([borrar(admin), borrar(superadmin)]);
+    expect(respuestas.flatMap(r => r.data)).toEqual([{ id }]);
+    for (const c of [estudiante1, estudiante2]) {
+      expect(await avisos(c, id)).toHaveLength(0);
+      expect(await avisos(c, otra)).toHaveLength(1);
+    }
+  });
+
+  it.each(["apertura", "observaciones"])("R17 conserva %s sin marcas ni responsables", async (tipo) => {
+    const id = await nuevaTarea();
+    const escritura = tipo === "apertura"
+      ? await estudiante1.rpc("abrir_tarea_estudiante", { p_tarea: id })
+      : await ejecutar(estudiante1, id, "guardar_avance_estudiante", [], { esperado: null, valor: "Avance" });
+    expect(escritura.error).toBeNull();
+    await retirarTodos(id);
+    const antes = await estado(id);
+    expect(antes.tarea.tiene_actividad).toBe(false);
+    expect(antes.asignaciones).toEqual([]);
+    const borrado = await admin.from("tareas").delete().eq("id", id);
+    expect(borrado.error?.message).toContain("R17");
+    expect(await estado(id)).toEqual(antes);
+  });
+
   it("entrega una notificación privada por responsable y separa lectura e inicio", async () => {
     const id = await nuevaTarea();
     const propios = await avisos(estudiante1, id);

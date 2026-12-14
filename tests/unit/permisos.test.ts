@@ -33,9 +33,12 @@ describe("R44 · último super admin", () => {
 });
 
 describe("R17 y R19 · eliminación de tareas", () => {
-  const base = { terminada: false, responsables: 0, tieneActividad: false };
+  const base = { terminada: false, responsables: 0, tieneActividad: false, iniciadaEn: null, observaciones: null, pasosMarcados: 0 };
   it("se elimina una tarea sin responsables, sin actividad y no terminada", () => {
     expect(puedeEliminarTarea(base)).toBe(true);
+    expect(puedeEliminarTarea({ ...base, iniciadaEn: "2026-12-14T15:00:00Z" })).toBe(false);
+    expect(puedeEliminarTarea({ ...base, observaciones: "Avance" })).toBe(false);
+    expect(puedeEliminarTarea({ ...base, pasosMarcados: 1 })).toBe(false);
   });
   it("no se elimina con responsables", () => {
     expect(puedeEliminarTarea({ ...base, responsables: 1 })).toBe(false);

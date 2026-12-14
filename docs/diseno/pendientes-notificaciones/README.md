@@ -18,8 +18,8 @@ Se actualizan las vistas visibles cada 20 segundos y al recuperar visibilidad o 
 
 ## Validación aislada
 
-- Pasaron ESLint, TypeScript, build de producción, 158 pruebas unitarias y 43 pruebas de integración y regresión. El build advierte sobre la fuente de respaldo Big Shoulders.
-- Con Docker y Supabase CLI locales, ejecutar `node tests/integration/ejecutar-spec08-local.mjs` desde la raíz. Crea un entorno temporal, introduce la tarea histórica antes de 04 y prueba 04 y 05. Incluye comprobaciones SQL, concurrencia, RLS, lectura independiente, revocación, plazos y cierre. Las dos instancias temporales de esta revisión se detuvieron.
+- Pasaron ESLint, TypeScript, build de producción, 158 pruebas unitarias y 46 pruebas de integración y regresión. El build advierte sobre la fuente de respaldo Big Shoulders.
+- Con Docker y Supabase CLI locales, ejecutar `node tests/integration/ejecutar-spec08-local.mjs` desde la raíz. Crea un entorno temporal, introduce la tarea histórica antes de 04 y prueba 04 y 05. Incluye comprobaciones SQL, concurrencia, RLS, lectura independiente, revocación, plazos y cierre. Las instancias de prueba son temporales.
 - Chrome con respuestas controladas aprobó SPEC-08 y S-17. En WebKit por HTTPS local se creó y asignó una tarea con el estudiante conectado. La campana pasó de 18 a 19 sin recargar y conservó el aviso en otra sesión. Abrir desde el aviso devolvió el contador a 18, registró el inicio y mantuvo cero pasos marcados. Se verificaron el guardado tras recargar, la confirmación, el filtro Terminadas y la lectura manual de otro aviso.
 - Se revisaron anchos de 320, 360, 390, 768 y 1440 px sin detectar desbordamiento horizontal ni errores de hidratación. Falta Safari en un iPhone físico. Las capturas usan datos locales ficticios.
 
@@ -43,3 +43,23 @@ Se actualizan las vistas visibles cada 20 segundos y al recuperar visibilidad o 
 | Inicio en administración | ![Inicio en administración a 390 px](primerinicio390.png) | ![Inicio en administración a 1440 px](primerinicio1440.png) |
 
 [Contador y filtro de terminadas después de confirmar](terminadaNueva390.png)
+
+## Eliminación administrativa y reglas R17 y R19
+
+El botón, el diálogo, la acción del administrador, el borrado con Supabase y el trigger de protección ya existían. Esta ampliación conserva la política de [R17 y R19](../../prd/PRD.md) y refuerza el mismo trigger en la migración 05. No añade una operación de borrado con responsables.
+
+1. Para una tarea pendiente, usar **Revisar responsables** en el detalle, desmarcar todos y guardar la edición. La retirada revoca el acceso y elimina los avisos de esa asignación mediante la clave foránea. Las demás tareas conservan sus notificaciones.
+2. Si sigue sin responsables ni ejecución, pulsar **Eliminar tarea**. El diálogo identifica la tarea y avisa de la irreversibilidad. Cancelar conserva la tarea sin reasignarla. El retiro anterior ya está guardado.
+3. Al confirmar, solo el administrador o superadministrador puede borrar. Supabase vuelve a evaluar las condiciones en la operación de borrado. La aplicación exige una fila eliminada para mostrar el éxito y volver a Todas las tareas.
+
+El vencimiento por sí mismo no impide borrar. Se conservan las tareas terminadas, iniciadas incluso con cero marcas, con observaciones de ejecución o con actividad previa del checklist, aunque haya vuelto a cero. Las indicaciones iniciales del administrador no cuentan como observaciones de ejecución. Un bloqueo de edición vigente impide borrar temporalmente. Si otro responsable inicia antes de confirmarse el retiro, el inicio sigue protegiendo la tarea.
+
+**Decisión para el equipo.** R17 exige el retiro previo. Permitir retirar y borrar en una sola confirmación sería una ampliación del PRD que requiere aprobación explícita de Pau y del equipo. No se propone relajar R19.
+
+**Publicación.** Esta revisión modifica el archivo 05 aún pendiente de aplicar en producción. Usar su versión final sobre 01–04. Si otro entorno ya aplicó una versión previa de 05, comparar su historial y preparar una migración incremental del trigger para ese entorno. No volver a ejecutar el archivo completo sobre objetos existentes.
+
+### Evidencias del borrado
+
+WebKit con HTTPS local y Supabase desechable. Se verificó el retiro, la cancelación seguida de recarga, la confirmación, el regreso al listado, los contadores y la desaparición del aviso correspondiente. En integración se probaron dos borrados simultáneos, bloqueo de edición, acceso de estudiante, conservación de otras notificaciones y protección de inicios y observaciones sin pasos marcados.
+
+[Guía de retiro](guia1440.png) · [Diálogo móvil](borrar390.png) · [Diálogo de escritorio](borrar1440.png) · [Confirmación en Todas las tareas](borrada390.png)

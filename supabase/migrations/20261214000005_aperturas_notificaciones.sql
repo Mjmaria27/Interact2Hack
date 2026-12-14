@@ -82,4 +82,33 @@ begin
 end $$;
 revoke all on function public.abrir_tarea_estudiante(uuid), public.leer_aviso(uuid) from public, anon, authenticated;
 grant execute on function public.abrir_tarea_estudiante(uuid), public.leer_aviso(uuid) to authenticated;
+-- R17/R19: ampliar el trigger existente. El DELETE ya tiene el bloqueo de la tarea;
+-- las escrituras de pasos, asignaciones y apertura se serializan sobre esa fila.
+create or replace function public.trg_tareas_delete() returns trigger
+language plpgsql security definer set search_path = pg_catalog, pg_temp as $$
+begin
+  if old.terminada_en is not null then
+    raise exception 'Una tarea terminada no se puede eliminar (R19)';
+  end if;
+  if old.tiene_actividad or exists (
+    select 1 from public.tarea_pasos where tarea_id = old.id
+      and (marcado_en is not null or marcado_por is not null)
+  ) then
+    raise exception 'La tarea tiene actividad registrada (R17, D1)';
+  end if;
+  if old.iniciada_en is not null or old.iniciada_por is not null then
+    raise exception 'Inicio registrado (R17)';
+  end if;
+  if old.observaciones is not null then
+    raise exception 'Observaciones de ejecución (R17)';
+  end if;
+  if exists (select 1 from public.tarea_responsables where tarea_id = old.id) then
+    raise exception 'No se puede eliminar una tarea con responsables (R17)';
+  end if;
+  if exists (select 1 from public.tarea_bloqueos where tarea_id = old.id and expira_en > clock_timestamp()) then
+    raise exception 'Edición en curso (R18)';
+  end if;
+  return old;
+end $$;
+
 commit;

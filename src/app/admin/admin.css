@@ -467,3 +467,40 @@
     }
   }
 }
+
+.admin-ui {
+  & .guia-retiro {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    overflow-wrap: anywhere;
+  }
+  & .confirmar-borrado {
+    width: min(460px, 92vw);
+    max-height: 85dvh;
+    margin: auto;
+    padding: 22px;
+    border: 1px solid #8562b8;
+    border-radius: 16px;
+    background: #120c1b;
+    overflow-wrap: anywhere;
+  }
+  & .confirmar-borrado .i2h-acciones {
+    margin-top: 18px;
+  }
+  & .i2h-btn--destructivo {
+    border-radius: 10px;
+    min-height: 48px;
+  }
+  @media (max-width: 480px) {
+    & .confirmar-borrado .i2h-acciones {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .confirmar-borrado button,
+    & .guia-retiro a,
+    & .i2h-btn--destructivo {
+      width: 100%;
+    }
+  }
+}

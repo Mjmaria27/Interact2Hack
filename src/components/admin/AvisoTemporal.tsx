@@ -21,7 +21,7 @@ export function AvisoTemporal({ destino }: { destino: string }) {
   const creacion = destino === "/admin";
   return (
     <AvisoExito celebrar={creacion} alTerminar={() => mostrar(false)}>
-      {creacion ? "¡Tarea creada correctamente!" : "Cambios guardados correctamente"}
+      {creacion ? "¡Tarea creada correctamente!" : destino === "/admin?vista=todas" ? "Tarea eliminada correctamente" : "Cambios guardados correctamente"}
     </AvisoExito>
   );
 }

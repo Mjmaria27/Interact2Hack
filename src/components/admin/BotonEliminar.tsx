@@ -1,34 +1,60 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import type { ResultadoEscritura } from "@/server/tareas-escritura";
+import { Alerta } from "@/components/ui/Alerta";
 import { Boton } from "@/components/ui/Boton";
-import { BotonEnvio } from "@/components/ui/BotonEnvio";
+import { useAvisoPendiente } from "./ContextoAdmin";
 
-/**
- * Eliminar con diálogo de confirmación (DESIGN.md §5.9). Usa <dialog> nativo: atrapa el foco, se cierra con Esc y
- * devuelve el foco al botón que lo abrió. «Cancelar» recibe el foco al abrir. Solo se muestra cuando la tarea
- * se puede eliminar; la base de datos vuelve a comprobarlo (R17, R19).
- */
-export function BotonEliminar({ accion, nombre }: { accion: () => Promise<void>; nombre: string }) {
+export function BotonEliminar({ accion, nombre }: { accion: () => Promise<ResultadoEscritura>; nombre: string }) {
   const dialogo = useRef<HTMLDialogElement>(null);
+  const avisoRef = useAvisoPendiente();
+  const router = useRouter();
+  const [pendiente, iniciar] = useTransition();
+  const [error, mostrarError] = useState("");
+
+  function confirmar() {
+    iniciar(async () => {
+      mostrarError("");
+      try {
+        const resultado = await accion();
+        if (!resultado.ok) {
+          mostrarError(resultado.mensaje);
+          return;
+        }
+        const destino = "/admin?vista=todas";
+        if (avisoRef) avisoRef.current = { destino };
+        router.replace(destino);
+      } catch {
+        mostrarError("No se pudo confirmar la eliminación. Comprueba la lista de tareas antes de reintentar.");
+      }
+    });
+  }
+
   return (
     <>
-      <Boton variante="destructivo" onClick={() => dialogo.current?.showModal()}>
+      <Boton variante="destructivo" onClick={() => {
+        mostrarError("");
+        dialogo.current?.showModal();
+      }}>
         Eliminar tarea
       </Boton>
-      <dialog ref={dialogo} className="i2h-dialogo" aria-labelledby="dlg-titulo" aria-describedby="dlg-texto">
+      <dialog ref={dialogo} className="i2h-dialogo confirmar-borrado" aria-labelledby="dlg-titulo"
+        aria-describedby="dlg-texto" onCancel={evento => { if (pendiente) evento.preventDefault(); }}>
         <h3 id="dlg-titulo">¿Eliminar tarea?</h3>
         <p id="dlg-texto" className="i2h-dialogo__texto">
-          Se eliminará «{nombre}». Esta acción no se puede deshacer.
+          Se eliminarán «{nombre}» y su checklist. Esta acción es irreversible.
         </p>
-        <form action={accion} className="i2h-acciones">
-          <Boton variante="secundario" autoFocus onClick={() => dialogo.current?.close()}>
+        {error && <Alerta tipo="error">{error}</Alerta>}
+        <div className="i2h-acciones">
+          <Boton variante="secundario" autoFocus disabled={pendiente} onClick={() => dialogo.current?.close()}>
             Cancelar
           </Boton>
-          <BotonEnvio variante="destructivo" textoCargando="Eliminando…">
-            Eliminar
-          </BotonEnvio>
-        </form>
+          <Boton variante="destructivo" disabled={pendiente} onClick={confirmar}>
+            {pendiente ? "Eliminando…" : "Eliminar tarea"}
+          </Boton>
+        </div>
       </dialog>
     </>
   );

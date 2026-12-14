@@ -17,6 +17,10 @@ export function traducirError(mensaje: string | undefined): { mensaje: string; c
     return { mensaje: "El bloqueo de edición está ocupado o caducó. Vuelve a abrir la tarea antes de guardar.", codigo: "bloqueada" };
   if (m.includes("(R29)") || m.includes("(R19)") || m.includes("(R22)") && m.includes("terminada"))
     return { mensaje: "La tarea ya está terminada y no se puede modificar.", codigo: "terminada" };
+  if (m.includes("Inicio registrado"))
+    return { mensaje: "La tarea ya se inició. Se conserva el historial de ejecución.", codigo: "datos" };
+  if (m.includes("Observaciones de ejecución"))
+    return { mensaje: "La tarea tiene observaciones de ejecución y no se puede eliminar.", codigo: "datos" };
   if (m.includes("actividad registrada"))
     return { mensaje: "No se puede eliminar: la tarea ya tiene actividad registrada (algún paso se marcó).", codigo: "datos" };
   if (m.includes("R17"))
@@ -109,7 +113,12 @@ export async function gestionarBloqueoTarea(
 /** Elimina una tarea. La base de datos rechaza las que tienen responsables, actividad o están terminadas (R17, R19). */
 export async function eliminarTarea(supabase: SupabaseClient, id: string): Promise<ResultadoEscritura> {
   const r = await supabase.from("tareas").delete().eq("id", id).select("id");
-  if (r.error) return fallo(r.error);
+  if (r.error) {
+    const error = fallo(r.error);
+    if (error.codigo === "bloqueada") return { ...error, mensaje: "Hay otra operación en curso. Espera a que termine y vuelve a intentarlo." };
+    if (error.codigo === "desconocido") return { ...error, mensaje: "No se pudo confirmar la eliminación. Comprueba la lista de tareas." };
+    return error;
+  }
   if (!r.data?.length) return { ok: false, codigo: "permiso", mensaje: "No se encontró la tarea o no tienes acceso a ella." };
   return { ok: true, datos: undefined };
 }

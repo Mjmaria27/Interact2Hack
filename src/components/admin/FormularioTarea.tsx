@@ -443,6 +443,14 @@ export function FormularioTarea({
               Opcional: puedes guardar la tarea sin responsables y asignarla después. Varios estudiantes comparten el mismo
               checklist.
             </p>
+            {edicion && seleccion.size > 0 && (
+              <Boton variante="secundario" disabled={!puedeGuardar || pendiente} onClick={() => setSeleccion(new Set())}>
+                Desmarcar a todos
+              </Boton>
+            )}
+            {edicion && inicial.responsables.length > 0 && seleccion.size === 0 && (
+              <p role="status">Al guardar, los estudiantes perderán el acceso y los avisos de esta tarea. La tarea se conservará.</p>
+            )}
             <input
               id="filtro-responsables"
               type="search"
