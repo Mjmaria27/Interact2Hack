@@ -49,6 +49,7 @@ export default async function EditarTareaPage({ params }: { params: Promise<{ id
         {tarea && (
           <FormularioTarea
             key={id}
+            yaPasoInicial={tarea.estado === "vencida"}
             estudiantes={estudiantes}
             accion={actualizarTareaAccion.bind(null, id)}
             edicion={{

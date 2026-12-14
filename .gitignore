@@ -13,3 +13,4 @@ npm-debug.log*
 
 .claude/hooks/.last-pass
 .claude/settings.local.json
+supabase/.temp/
