@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useEffect, useId, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Alerta, AvisoExito } from "@/components/ui/Alerta";
 import { Boton } from "@/components/ui/Boton";
 import { AreaTexto } from "@/components/ui/Campo";
@@ -19,6 +20,7 @@ export function ChecklistBorrador({ tareaId, titulo, inicial, escribirAction, co
   escribirAction: (solicitud: SolicitudEscrituraTarea) => Promise<ResultadoEscritura>;
   consultarAction: (id: string) => Promise<LecturaEjecucion>;
 }) {
+  const router = useRouter();
   const [base, setBase] = useState(inicial);
   const [cambios, setCambios] = useState<CambiosChecklist>(() => new Map());
   const [observaciones, setObservaciones] = useState(inicial.observaciones ?? "");
@@ -40,6 +42,17 @@ export function ChecklistBorrador({ tareaId, titulo, inicial, escribirAction, co
     : observaciones !== (base.observaciones ?? "");
   const sinGuardar = borrador.sinGuardar || observacionesEditadas || conflictos.size > 0;
   const estadoEscritura = resultado?.estado;
+  // La acción ya revalidó la bandeja y el detalle. Una lectura histórica
+  // de una tarea terminada nunca constituye una confirmación nueva.
+  useEffect(() => {
+    if (estadoEscritura !== "confirmada" && estadoEscritura !== "guardada") return;
+    const temporizador = window.setTimeout(() => {
+      setResultado(null);
+      if (estadoEscritura === "confirmada") router.replace("/estudiante");
+    }, 3000);
+    return () => window.clearTimeout(temporizador);
+  }, [estadoEscritura, router]);
+
   const requiereRevision = requiereRevisarProgreso(estadoEscritura);
   const bloqueo = base.bloqueo ?? (inicial.bloqueo === "terminada" ? "terminada" : null);
   const respuesta = resultado ? presentarResultadoEscritura(resultado) : null;
@@ -156,7 +169,11 @@ export function ChecklistBorrador({ tareaId, titulo, inicial, escribirAction, co
 
   const consultarDisponible = requiereRevision || bloqueo === "vencida_sin_inicio"
     || bloqueo === "inicio_no_verificable" || (bloqueo === "terminada" && resultado?.estado === "terminada");
-  const aviso = respuesta?.tipo === "exito"
+  const aviso = estadoEscritura === "confirmada"
+    ? <div ref={cierre} tabIndex={-1} role="status" className="celebracion">
+        <span aria-hidden="true">🎉 </span>¡Tarea completada! Buen trabajo.
+      </div>
+    : respuesta?.tipo === "exito"
     ? <div ref={cierre} tabIndex={-1}><AvisoExito>{respuesta.mensaje}</AvisoExito></div>
     : (respuesta?.tipo === "error" || bloqueoVisible) && (
       <div ref={cierre} tabIndex={-1}>

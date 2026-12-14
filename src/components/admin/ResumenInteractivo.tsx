@@ -1,33 +1,47 @@
-"use client";
-import { useState } from "react";
-import { categorias } from "@/components/ui/Estados";
+import Link from "next/link";
+import { Avance, categorias } from "@/components/ui/Estados";
 import { ORDEN_ESTADOS } from "@/domain/estado";
 import type { EstadoTarea } from "@/domain/tipos";
-import { TarjetaTablero, type Ficha } from "./TarjetaTablero";
-export function ResumenInteractivo({ tareas, todas }: { tareas: Ficha[]; todas: boolean }) {
-  const [estado, filtrar] = useState(todas ? "" : (tareas[0]?.estado ?? "vencida"));
-  const [texto, buscar] = useState("");
-  const lista = tareas.filter(
-    (t) =>
-      (!estado || t.estado === estado) &&
-      [t.descripcion, t.lugar, ...t.responsables]
-        .join(" ")
-        .toLowerCase()
-        .includes(texto.trim().toLowerCase()),
-  );
-  const contar = (e: EstadoTarea) => tareas.filter((t) => t.estado === e).length;
-  const cerca = contar("por_vencer");
+import type { Ficha } from "./TarjetaTablero";
+
+const destino = (estado: EstadoTarea) => "/admin?vista=todas&estado=" + estado;
+export function ResumenInteractivo({ tareas }: { tareas: Ficha[] }) {
+  const porEstado = (e: EstadoTarea) => tareas.filter((t) => t.estado === e);
+  const vencidas = porEstado("vencida"),
+    proximas = porEstado("por_vencer"),
+    activas = porEstado("en_ejecucion");
+  const terminadas = porEstado("terminada").length;
+  const pasos = tareas.reduce((n, t) => n + t.pasosTotales, 0);
+  const marcados = tareas.reduce((n, t) => n + t.pasosMarcados, 0);
   function indicador(e: EstadoTarea) {
     return (
-      <button
-        key={e}
-        data-estado={e}
-        aria-pressed={estado === e}
-        onClick={() => filtrar(estado === e ? "" : e)}
-      >
+      <Link data-estado={e} href={destino(e)}>
         <span>{categorias[e]}</span>
-        <span className="number">{contar(e)}</span>
-      </button>
+        <span className="number">{porEstado(e).length}</span>
+      </Link>
+    );
+  }
+  function resumen(e: EstadoTarea, lista: Ficha[], limite: number) {
+    return (
+      <section data-estado={e} className="grupo">
+        <div className="cabecera">
+          <h3>
+            {categorias[e]} · {lista.length}
+          </h3>
+          {lista.length > 0 && <Link href={destino(e)}>Ver todas →</Link>}
+        </div>
+        {lista.slice(0, limite).map((t) => (
+          <Link key={t.id} className="prioridad" href={"/admin/tareas/" + t.id}>
+            <strong>{t.descripcion}</strong>
+            <span className="muted">{t.responsables.join(", ") || "Sin asignar"}</span>
+            <span className="muted">
+              {t.fecha} · {t.pasosMarcados}/{t.pasosTotales} pasos
+            </span>
+            <Avance cantidad={t.pasosMarcados} total={t.pasosTotales} />
+          </Link>
+        ))}
+        {!lista.length && <p className="muted">Sin tareas en este estado.</p>}
+      </section>
     );
   }
   return (
@@ -41,44 +55,34 @@ export function ResumenInteractivo({ tareas, todas }: { tareas: Ficha[]; todas: 
           </div>
         </div>
         {ORDEN_ESTADOS.slice(2).map((e) => (
-          <div className="metric" key={e}>
+          <div key={e} className="metric">
             {indicador(e)}
           </div>
         ))}
       </div>
-      {cerca > 0 && (
+      {(vencidas.length > 0 || proximas.length > 0) && (
         <div className="alert">
-          ◷ {cerca === 1 ? "Una tarea vence" : cerca + " tareas vencen"} en los próximos 30 minutos.
+          <strong>Atención</strong> · {vencidas.length} fuera de plazo · {proximas.length} con vencimiento en
+          los próximos 30 minutos
         </div>
       )}
-      <div className="section">
-        <h2>{categorias[estado as EstadoTarea] ?? "Todas las tareas"}</h2>
-        <div className="tools">
-          <input
-            type="search"
-            aria-label="Buscar tarea"
-            placeholder="Buscar tarea…"
-            value={texto}
-            onChange={(e) => buscar(e.target.value)}
-          />
-          <select aria-label="Filtrar estado" value={estado} onChange={(e) => filtrar(e.target.value)}>
-            <option value="">Todas las tareas</option>
-            {ORDEN_ESTADOS.map((e) => (
-              <option key={e} value={e}>
-                {categorias[e]}
-              </option>
-            ))}
-          </select>
+      <section className="avance-equipo">
+        <div className="cabecera">
+          <h2>Progreso del equipo</h2>
+          <strong>{pasos ? Math.round((100 * marcados) / pasos) : 0}%</strong>
         </div>
+        <Avance cantidad={marcados} total={pasos} />
+        <p className="muted">
+          {marcados} de {pasos} pasos completados · {terminadas} de {tareas.length} tareas terminadas
+        </p>
+      </section>
+      <div className="supervision">
+        <div>
+          {resumen("vencida", vencidas, 2)}
+          {resumen("por_vencer", proximas, 2)}
+        </div>
+        {resumen("en_ejecucion", activas, 4)}
       </div>
-      {lista.map((t) => (
-        <TarjetaTablero key={t.id} t={t} />
-      ))}
-      {!lista.length && (
-        <div role="status" className="empty">
-          No hay tareas para mostrar.
-        </div>
-      )}
     </>
   );
 }

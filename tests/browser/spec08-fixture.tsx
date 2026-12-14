@@ -27,8 +27,10 @@ function escribir(solicitud: SolicitudEscrituraTarea) {
   return new Promise<ResultadoEscritura>((resolve) => { resolver = resolve; });
 }
 
+const destinos: string[] = [];
 Object.assign(window, {
   spec08: {
+    destinos,
     tareaId, marcadoEn, base, solicitudes,
     responder: (respuesta: ResultadoEscritura) => resolver?.(respuesta),
     cambiarLectura: (valor: LecturaEjecucion) => { lectura = valor; },
@@ -37,6 +39,11 @@ Object.assign(window, {
 
 const raiz = createRoot(document.getElementById("raiz")!);
 raiz.render(
+  <AppRouterContext.Provider value={{
+    bfcacheId: "spec08-estudiante",
+    back() {}, forward() {}, refresh() {}, prefetch() {}, push() {},
+    replace(destino) { destinos.push(destino); },
+  }}>
   <div className="estudiante">
     <main className="i2h-pagina estudiante-detalle">
       <h1>Preparar la sala de trabajo</h1>
@@ -50,7 +57,8 @@ raiz.render(
         />
       </section>
     </main>
-  </div>,
+  </div>
+  </AppRouterContext.Provider>,
 );
 
 Object.assign(window, {

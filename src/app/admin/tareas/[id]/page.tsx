@@ -22,26 +22,21 @@ export default async function DetalleTareaPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ aviso?: string; error?: string }>;
+  searchParams: Promise<{ aviso?: string; error?: string; desde?: string }>;
 }) {
   await requerirRol("super_admin", "administrador");
   const { id } = await params;
-  const { aviso, error } = await searchParams;
+  const { aviso, error, desde } = await searchParams;
+  const lista = desde === "tareas";
   const ahora = new Date();
   const r = await obtenerTarea(await crearClienteServidor(), id, ahora);
   if (!r.ok && r.noEncontrada) notFound();
 
   return (
     <>
-      <EncabezadoAdmin />
+      <EncabezadoAdmin desdeTareas={lista} />
       {aviso === "guardada" && <AvisoTemporal mensaje="Tarea guardada" />}
       <main id="contenido" className="i2h-pagina i2h-pagina--ancha">
-        <div className="i2h-acciones">
-          <BotonEnlace href="/admin">Volver al tablero</BotonEnlace>
-          {r.ok && r.tarea.estado !== "terminada" && (
-            <BotonEnlace href={`/admin/tareas/${id}/editar`}>Editar</BotonEnlace>
-          )}
-        </div>
         <div className="i2h-titulo-pagina">
           <div>
             <h1>Detalle de tarea</h1>
@@ -130,6 +125,16 @@ export default async function DetalleTareaPage({
             </section>
           </>
         )}
+        <nav className="acciones-detalle" aria-label="Acciones de tarea">
+          <BotonEnlace href={lista ? "/admin?vista=todas" : "/admin"}>
+            {lista ? "Volver a tareas" : "Volver al tablero"}
+          </BotonEnlace>
+          {r.ok && r.tarea.estado !== "terminada" && (
+            <BotonEnlace variante="primario" href={`/admin/tareas/${id}/editar${lista ? "?desde=tareas" : ""}`}>
+              Editar
+            </BotonEnlace>
+          )}
+        </nav>
       </main>
     </>
   );

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AvisoTemporal } from "@/components/admin/AvisoTemporal";
 import { BarraAdmin } from "@/components/admin/BarraAdmin";
+import { GestionTareas } from "@/components/admin/GestionTareas";
 import { ResumenInteractivo } from "@/components/admin/ResumenInteractivo";
 import { Alerta } from "@/components/ui/Alerta";
 import { requerirRol } from "@/server/auth";
@@ -13,14 +14,30 @@ const AVISOS: Record<string, string> = { creada: "Tarea creada", eliminada: "Tar
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: Promise<{ aviso?: string; vista?: string }>;
+  searchParams: Promise<{ aviso?: string; vista?: string; estado?: string }>;
 }) {
   const perfil = await requerirRol("super_admin", "administrador");
-  const { aviso, vista } = await searchParams;
+  const { aviso, vista, estado } = await searchParams;
   const personas = vista === "estudiantes";
   const db = await crearClienteServidor();
   const resultado = await obtenerTablero(db);
   const estudiantes = personas ? await listarEstudiantes(db) : [];
+  const tareas = resultado.ok
+    ? resultado.grupos.flatMap((g) =>
+        g.tareas.map(
+          ({ id, estado, descripcion, lugar, responsables, venceEn, pasosMarcados, pasosTotales }) => ({
+            id,
+            estado,
+            descripcion,
+            lugar,
+            responsables,
+            fecha: formatearFechaHora(venceEn),
+            pasosMarcados,
+            pasosTotales,
+          }),
+        ),
+      )
+    : [];
   return (
     <>
       <BarraAdmin activo={vista ?? "tablero"} nombre={perfil.nombre} />
@@ -36,11 +53,24 @@ export default async function AdminPage({
                   ? "Todas las tareas"
                   : "Tablero de tareas"}
             </h1>
-            <p>Coordina al equipo y supervisa el avance del evento.</p>
+            <p>
+              {personas
+                ? "Consulta la carga de trabajo por estudiante."
+                : vista === "todas"
+                  ? "Busca por tarea, lugar o responsable y gestiona las asignaciones."
+                  : "Coordina al equipo y supervisa el avance del evento."}
+            </p>
           </div>
-          <Link className="primary" href="/admin/tareas/nueva">
-            + Crear tarea
-          </Link>
+          <div className="accesos">
+            {!personas && vista !== "todas" && (
+              <Link className="ver" href="/admin?vista=todas">
+                Consultar tareas
+              </Link>
+            )}
+            <Link className="primary" href="/admin/tareas/nueva">
+              + Crear tarea
+            </Link>
+          </div>
         </div>
         {!resultado.ok ? (
           <Alerta tipo="error" titulo={resultado.mensaje} accion={<Link href="/admin">Reintentar</Link>}>
@@ -63,25 +93,10 @@ export default async function AdminPage({
             ))}
             {!estudiantes.length && <p>No se encontraron estudiantes activos.</p>}
           </section>
+        ) : vista === "todas" ? (
+          <GestionTareas key={estado ?? "todas"} tareas={tareas} inicial={estado} />
         ) : (
-          <ResumenInteractivo
-            key={vista ?? "tablero"}
-            todas={vista === "todas"}
-            tareas={resultado.grupos.flatMap((g) =>
-              g.tareas.map(
-                ({ id, estado, descripcion, lugar, responsables, venceEn, pasosMarcados, pasosTotales }) => ({
-                  id,
-                  estado,
-                  descripcion,
-                  lugar,
-                  responsables,
-                  fecha: formatearFechaHora(venceEn),
-                  pasosMarcados,
-                  pasosTotales,
-                }),
-              ),
-            )}
-          />
+          <ResumenInteractivo tareas={tareas} />
         )}
       </main>
     </>

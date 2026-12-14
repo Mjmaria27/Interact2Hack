@@ -17,11 +17,11 @@
     line-height: 1.1;
     margin-bottom: 42px;
   }
-  & nav {
+  & aside nav {
     display: grid;
     gap: 12px;
   }
-  & nav a,
+  & aside nav a,
   & .primary,
   & .ver {
     display: flex;
@@ -31,12 +31,12 @@
     min-height: 44px;
     text-decoration: none;
   }
-  & nav a:hover,
-  & nav a[aria-current] {
+  & aside nav a:hover,
+  & aside nav a[aria-current] {
     background: #25133c;
     color: white;
   }
-  & nav a[aria-current] {
+  & aside nav a[aria-current] {
     border-left: 3px solid #a46cfb;
   }
   & .profile {
@@ -102,7 +102,8 @@
     padding: 16px;
     min-width: 0;
   }
-  & .metric button {
+  & .metric a {
+    text-decoration: none;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -113,13 +114,10 @@
     color: inherit;
     text-align: left;
   }
-  & .metric button:hover {
+  & .metric a:hover {
     background: #191122;
   }
-  & .metric button[aria-pressed="true"] {
-    background: #251638;
-    box-shadow: inset 0 -2px #a46cfb;
-  }
+
   & .number {
     font-size: 42px;
     color: var(--c);
@@ -128,7 +126,7 @@
     display: flex;
     gap: 8px;
   }
-  & .split button {
+  & .split a {
     width: 50%;
   }
   & .alert {
@@ -159,7 +157,7 @@
   }
   & .task {
     display: grid;
-    grid-template-columns: 1.6fr 1fr 1fr auto;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) auto;
     gap: 20px;
     align-items: center;
   }
@@ -217,6 +215,133 @@
     gap: 6px;
     min-width: 0;
   }
+
+  &
+    :is(
+      .ver,
+      .primary,
+      .metric,
+      .alert,
+      .task,
+      .i2h-panel,
+      .i2h-btn,
+      .tools input,
+      .tools select,
+      .metric a,
+      .personas article
+    ) {
+    border-radius: 9px;
+  }
+  & .accesos,
+  & .cabecera,
+  & .acciones-detalle {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  & .cabecera {
+    justify-content: space-between;
+  }
+  & .acciones-ficha {
+    display: grid;
+    gap: 6px;
+  }
+  & .acciones-detalle {
+    justify-content: flex-end;
+    border-top: 1px solid #493956;
+    padding-top: 20px;
+  }
+  & .acciones-detalle .i2h-btn {
+    min-height: 54px;
+    min-width: 164px;
+    padding: 14px 22px;
+    font-size: 16px;
+  }
+  & .avance-equipo,
+  & .grupo {
+    background: #100b17;
+    border: 1px solid #392b48;
+    border-radius: 12px;
+    padding: 20px;
+    min-width: 0;
+  }
+  & .avance-equipo strong {
+    color: #a46cfb;
+    font-size: 24px;
+  }
+  & .avance-equipo .track {
+    height: 9px;
+    margin: 12px 0 8px;
+  }
+  & .track {
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  & .supervision {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+    align-items: start;
+  }
+  & .grupo + .grupo {
+    margin-top: 16px;
+  }
+  & .grupo h3 {
+    color: var(--c);
+    font-size: 24px;
+  }
+  & .grupo .cabecera a {
+    font-size: 13px;
+    padding: 10px 0;
+  }
+  & .prioridad {
+    display: grid;
+    gap: 4px;
+    padding: 14px 0;
+    border-top: 1px solid #392b48;
+    text-decoration: none;
+  }
+  & .prioridad:last-child {
+    padding-bottom: 0;
+  }
+  & .prioridad:hover strong {
+    text-decoration: underline;
+  }
+  & .gestion {
+    margin-top: 24px;
+  }
+  & .tools input::placeholder {
+    color: #c6bdcf;
+  }
+  @media (max-width: 900px) {
+    & .supervision {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @media (max-width: 650px) {
+    & .acciones-detalle,
+    & .acciones-ficha {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .acciones-detalle .i2h-btn {
+      width: 100%;
+    }
+    & .accesos {
+      width: 100%;
+    }
+    & .accesos a {
+      flex: 1;
+      justify-content: center;
+      text-align: center;
+    }
+    & .avance-equipo,
+    & .grupo {
+      padding: 15px;
+    }
+  }
   @media (max-width: 1000px) {
     & aside {
       width: 180px;
@@ -253,18 +378,18 @@
     & aside form {
       display: none;
     }
-    & nav {
+    & aside nav {
       order: 2;
       display: flex;
       gap: 4px;
       width: 100%;
       flex-wrap: wrap;
     }
-    & nav a {
+    & aside nav a {
       padding: 8px;
       font-size: 12px;
     }
-    & nav span,
+    & aside nav span,
     & .profile small {
       display: none;
     }
@@ -316,7 +441,7 @@
     & .metric:first-child {
       grid-column: 1/-1;
     }
-    & .metric button {
+    & .metric a {
       padding: 4px;
       font-size: 12px;
     }

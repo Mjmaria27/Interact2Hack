@@ -104,6 +104,61 @@
     overflow: hidden;
     height: 9px;
   }
+  & .workspace:not(.open) .listpane {
+    grid-column: 1/-1;
+  }
+  & .workspace:not(.open) .filtros {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  & .workspace:not(.open) .category-tasks {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  }
+  & .category-tasks .empty {
+    grid-column: 1/-1;
+    border-radius: 8px;
+    padding: 18px;
+  }
+  & .cabecera-lista {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid #392b48;
+  }
+  & .cabecera-lista h3 {
+    font: 600 17px var(--i2h-body);
+  }
+  & .cabecera-lista button {
+    color: #e7d9ff;
+    min-height: 44px;
+    padding: 8px 14px;
+    background: #191121;
+    border: 1px solid #69557e;
+    border-radius: 9px;
+  }
+  & .cabecera-lista button[aria-pressed="true"],
+  & .cabecera-lista button:hover {
+    border-color: #a46cfb;
+    background: #281a38;
+  }
+  & .task {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  & .task .line {
+    margin-bottom: 4px;
+  }
+  & .task .abrir {
+    color: #d9c1ff;
+    font-size: 12px;
+  }
+  & .task time {
+    margin-top: auto;
+  }
   & .workspace {
     display: grid;
     grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
@@ -309,7 +364,7 @@
     width: min(420px, 92vw);
   }
   & .back {
-    display: none;
+    display: inline-block;
     padding: 12px 16px;
     border-radius: 9px;
     margin-bottom: 14px;
@@ -321,6 +376,9 @@
     }
   }
   @media (max-width: 800px) {
+    & .workspace:not(.open) .filtros {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     & main {
       padding: 20px 14px 40px;
     }
@@ -352,9 +410,7 @@
     & .detail {
       padding: 18px;
     }
-    & .back {
-      display: inline-block;
-    }
+
     & .detail h2 {
       font-size: 30px;
     }
@@ -366,6 +422,39 @@
     }
     & .counter {
       min-width: 20px;
+    }
+  }
+}
+
+.estudiante .celebracion {
+  position: fixed;
+  inset: auto 16px max(16px, env(safe-area-inset-bottom)) auto;
+  z-index: 30;
+  max-width: calc(100vw - 32px);
+  padding: 14px 18px;
+  pointer-events: none;
+  background: #231435;
+  color: #f5f3f8;
+  border: 1px solid #a46cfb;
+  border-left: 4px solid #5cf000;
+  border-radius: 12px;
+  box-shadow: 0 8px 28px #0006;
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .estudiante .celebracion {
+    animation: celebrar 3s ease-out both;
+  }
+  @keyframes celebrar {
+    0%,
+    100% {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    8%,
+    92% {
+      opacity: 1;
+      transform: translateY(0);
     }
   }
 }
