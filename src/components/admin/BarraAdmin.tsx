@@ -1,40 +1,32 @@
-import Image from "next/image";
 import Link from "next/link";
+import { Marca } from "@/components/ui/Marca";
 import { cerrarSesion } from "@/app/login/actions";
 import { BotonEnvio } from "@/components/ui/BotonEnvio";
-
-/**
- * Barra superior del administrador (DESIGN.md §5.8): logotipo oficial, enlaces con punto lima en el activo y
- * cuenta a la derecha. Solo enlaza pantallas que existen; «Tareas» y «Usuarios» se añadirán con sus specs.
- * La barra inferior de pestañas para celular queda pendiente.
- */
-export function BarraAdmin({ activo }: { activo: "tablero" | "cuenta" }) {
+const secciones = [
+  ["tablero", "/admin", "▦", "Tablero"],
+  ["todas", "/admin?vista=todas", "☷", "Todas las tareas"],
+  ["estudiantes", "/admin?vista=estudiantes", "♙", "Estudiantes"],
+];
+export function BarraAdmin({ activo, nombre }: { activo: string; nombre?: string }) {
   return (
-    <header className="i2h-barra">
-      <Link href="/admin" aria-label="Interact2Hack, ir al tablero">
-        <Image
-          className="i2h-barra__logo"
-          src="/brand/interact2hack-logo.png"
-          alt="Interact2Hack"
-          width={560}
-          height={264}
-          priority
-          unoptimized
-        />
-      </Link>
-      <nav className="i2h-barra__nav" aria-label="Principal">
-        <Link href="/admin" className="i2h-barra__enlace" aria-current={activo === "tablero" ? "page" : undefined}>
-          Tablero
-        </Link>
-        <Link href="/cuenta" className="i2h-barra__enlace" aria-current={activo === "cuenta" ? "page" : undefined}>
-          Mi cuenta
-        </Link>
+    <aside>
+      <Marca />
+      <nav aria-label="Administración">
+        {secciones.map(([id, href, icon, label]) => (
+          <Link key={id} href={href} aria-current={activo === id ? "page" : undefined}>
+            <span aria-hidden>{icon}</span> {label}
+          </Link>
+        ))}
       </nav>
-      <form action={cerrarSesion} className="i2h-barra__salir">
-        <BotonEnvio variante="secundario" textoCargando="Cerrando sesión…">
+      <div className="profile">
+        <Link href="/cuenta">{nombre || "Mi cuenta"}</Link>
+        <small>Administrador</small>
+      </div>
+      <form action={cerrarSesion}>
+        <BotonEnvio variante="secundario" textoCargando="Cerrando…">
           Cerrar sesión
         </BotonEnvio>
       </form>
-    </header>
+    </aside>
   );
 }

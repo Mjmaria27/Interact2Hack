@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { ValoresIniciales } from "@/components/admin/FormularioTarea";
 import { isoADatetimeLocal } from "@/domain/formato";
+import { lugarPermitido } from "@/domain/ubicacion-horario";
 import { validarTarea } from "@/domain/tarea-form";
 import { requerirRol } from "@/server/auth";
 import { crearClienteServidor } from "@/server/supabase/server";
@@ -45,6 +46,7 @@ export async function crearTareaAccion(_previo: EstadoFormulario, fd: FormData):
   const v = validarTarea({ ...entrada, indicacionesAdmin: String(fd.get("indicacionesAdmin") ?? "") });
   if (!v.ok) return { errores: v.errores, valores };
 
+  if (!lugarPermitido(v.datos.lugar)) return { errores: { lugar: "Selecciona un lugar de la lista." }, valores };
   const r = await crearTarea(await crearClienteServidor(), v.datos);
   if (!r.ok) return { mensaje: r.mensaje, valores };
   revalidatePath("/admin");
@@ -64,7 +66,16 @@ export async function actualizarTareaAccion(id: string, _previo: EstadoFormulari
   if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(token)) {
     return { mensaje: "Recupera el bloqueo de edición antes de guardar.", bloqueoPerdido: true, valores };
   }
-  const r = await actualizarTarea(await crearClienteServidor(), id, v.datos, token);
+  const supabase = await crearClienteServidor();
+  if (!lugarPermitido(v.datos.lugar)) {
+    // Solo se admite un lugar antiguo si coincide con el que conserva esta tarea.
+    const actual = await obtenerTarea(supabase, id);
+    if (!actual.ok) return { mensaje: actual.mensaje, valores };
+    if (!lugarPermitido(v.datos.lugar, actual.tarea.lugar)) {
+      return { errores: { lugar: "Selecciona un lugar de la lista." }, valores };
+    }
+  }
+  const r = await actualizarTarea(supabase, id, v.datos, token);
   if (!r.ok) return { mensaje: r.mensaje, bloqueoPerdido: r.codigo === "bloqueo_perdido", valores };
   revalidatePath("/admin");
   revalidatePath(`/admin/tareas/${id}`);

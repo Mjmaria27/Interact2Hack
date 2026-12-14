@@ -1,0 +1,105 @@
+:is(.admin-ui, .estudiante, .acceso) {
+  --i2h-black: #050307;
+  --i2h-white: #f5f3f8;
+  --i2h-muted: #c6bdcf;
+  --i2h-lime: #5cf000;
+  --i2h-hair: #392b48;
+  --i2h-ink: #100a18;
+  --i2h-border-control: #78658d;
+  color-scheme: dark;
+}
+:is(.admin-ui, .estudiante) {
+  font: 14px var(--i2h-body);
+  color: #f5f3f8;
+  min-height: 100svh;
+  overflow-wrap: anywhere;
+  & :is(h1, h2, h3, .number, .logo) {
+    font-family: var(--i2h-display);
+    font-weight: 900;
+    line-height: 1.15;
+    text-transform: none;
+  }
+  & .logo b,
+  & .eyebrow {
+    color: #a46cfb;
+  }
+  & .logo small {
+    display: block;
+    font: 11px var(--i2h-body);
+    letter-spacing: 4px;
+    margin-top: 7px;
+  }
+  & .eyebrow {
+    font-size: 12px;
+    letter-spacing: 2px;
+    font-weight: 700;
+  }
+  & .track {
+    height: 6px;
+    background: #3b3047;
+    margin-top: 8px;
+  }
+  & .track i {
+    display: block;
+    height: 100%;
+    background: #a46cfb;
+  }
+  & .muted {
+    font-size: 12px;
+    color: #c6bdcf;
+    line-height: 1.65;
+  }
+  & [data-estado="vencida"] {
+    --c: #ff6b6b;
+  }
+  & [data-estado="por_vencer"] {
+    --c: #ffc857;
+  }
+  & [data-estado="en_ejecucion"] {
+    --c: #5cf000;
+  }
+  & [data-estado="sin_asignar"] {
+    --c: #c5bdcf;
+  }
+  & [data-estado="terminada"] {
+    --c: #a46cfb;
+  }
+  & .status {
+    color: var(--c);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  & .empty {
+    padding: 28px;
+    border: 1px dashed #493956;
+    color: #c6bdcf;
+  }
+  & button,
+  & input,
+  & select,
+  & textarea {
+    font: inherit;
+  }
+  & button {
+    cursor: pointer;
+  }
+  & button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  & .i2h-btn {
+    font: 600 14px var(--i2h-body);
+    letter-spacing: normal;
+    text-transform: none;
+  }
+  & .i2h-btn--primario {
+    background: #5cf000;
+    color: #050307;
+  }
+  & .i2h-btn--primario:hover {
+    background: #82ff35;
+  }
+  & a:hover {
+    color: #cdaaff;
+  }
+}

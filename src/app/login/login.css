@@ -1,0 +1,207 @@
+.acceso {
+  margin: 0;
+  background: #050307;
+  color: #f5f3f8;
+  font: 14px var(--i2h-body);
+  min-height: 100svh;
+  & p {
+    margin: 1em 0;
+  }
+  & h1,
+  & h2 {
+    text-transform: none;
+  }
+  & .brand > div {
+    position: relative;
+    z-index: 1;
+  }
+  & .panel {
+    min-width: 0;
+  }
+  main {
+    min-height: 100svh;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .brand {
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 0% 100%, #35145d, transparent 65%), #0b0612;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: clamp(28px, 5vw, 80px);
+    border-right: 1px solid #392b48;
+  }
+  .brand:after {
+    content: "";
+    position: absolute;
+    width: 95%;
+    height: 23%;
+    background: linear-gradient(100deg, #5b2bb5, #a46cfb);
+    transform: skewY(-24deg);
+    bottom: -13%;
+    left: 28%;
+    pointer-events: none;
+  }
+  .logo,
+  h1,
+  h2 {
+    font-family: var(--i2h-display);
+    font-weight: 900;
+  }
+  .logo {
+    font-size: 30px;
+    line-height: 1;
+  }
+  .logo b,
+  .accent {
+    color: #a46cfb;
+  }
+  .logo small {
+    display: block;
+    font: 11px var(--i2h-body);
+    letter-spacing: 5px;
+    margin-top: 8px;
+  }
+  .brand h1 {
+    font-size: clamp(48px, 6.7vw, 110px);
+    line-height: 0.98;
+    margin: 24px 0;
+    letter-spacing: -1px;
+  }
+  .dash {
+    width: 52px;
+    height: 5px;
+    background: #5cf000;
+  }
+  .brand p {
+    max-width: 370px;
+    color: #c6bdcf;
+    line-height: 1.8;
+  }
+  .foot {
+    font-size: 11px;
+    color: #c6bdcf;
+    z-index: 1;
+    letter-spacing: 1px;
+  }
+  .access {
+    display: grid;
+    place-items: center;
+    padding: 40px 24px;
+  }
+  .panel {
+    width: min(100%, 440px);
+  }
+  .eyebrow {
+    color: #a46cfb;
+    font-size: 11px;
+    letter-spacing: 2px;
+    font-weight: 700;
+  }
+  h2 {
+    font-size: clamp(40px, 4vw, 58px);
+    margin: 12px 0 8px;
+    line-height: 1;
+  }
+  p {
+    color: #c6bdcf;
+    line-height: 1.65;
+  }
+  .intro {
+    margin-bottom: 32px;
+  }
+  label {
+    display: block;
+    font-weight: 600;
+    margin: 20px 0 9px;
+  }
+  input,
+  button {
+    font: inherit;
+  }
+  input {
+    width: 100%;
+    height: 54px;
+    border: 1px solid #69557e;
+    border-radius: 9px;
+    background: #17101f;
+    color: #fff;
+    padding: 0 15px;
+  }
+  input::placeholder {
+    color: #a99db6;
+  }
+  .password {
+    position: relative;
+  }
+  .password input {
+    padding-right: 100px;
+  }
+  .toggle {
+    position: absolute;
+    right: 6px;
+    top: 5px;
+    height: 44px;
+    background: none;
+    border: 0;
+    color: #c6bdcf;
+    cursor: pointer;
+    padding: 0 12px;
+  }
+  .i2h-btn {
+    width: 100%;
+    min-height: 54px;
+    background: #5cf000;
+    color: #050307;
+    border: 0;
+    border-radius: 9px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 26px;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  .i2h-btn:hover {
+    background: #82ff35;
+  }
+  button:focus-visible,
+  input:focus-visible,
+  a:focus-visible {
+    outline: 3px solid #5cf000;
+    outline-offset: 3px;
+  }
+  .hint {
+    font-size: 12px;
+    margin-top: 20px;
+  }
+  @media (max-width: 760px) {
+    main {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .brand {
+      padding: 28px 24px;
+      border-right: 0;
+      border-bottom: 1px solid #392b48;
+      gap: 22px;
+    }
+    .brand h1 {
+      font-size: 44px;
+      margin: 12px 0;
+    }
+    .brand p,
+    .foot {
+      display: none;
+    }
+    .brand:after {
+      opacity: 0.35;
+    }
+    .access {
+      padding: 32px 24px 48px;
+    }
+    .intro {
+      margin-bottom: 20px;
+    }
+  }
+}
