@@ -48,6 +48,7 @@ export function FormularioTarea({
   estudiantes,
   accion,
   inicial,
+  yaPasoInicial = false,
   etiquetaEnvio,
   cancelarHref,
   permiteIndicaciones = false,
@@ -56,6 +57,7 @@ export function FormularioTarea({
   estudiantes: Estudiante[];
   accion: (previo: EstadoFormulario, fd: FormData) => Promise<EstadoFormulario>;
   inicial: ValoresIniciales;
+  yaPasoInicial?: boolean;
   etiquetaEnvio: string;
   cancelarHref: string;
   permiteIndicaciones?: boolean;
@@ -71,9 +73,9 @@ export function FormularioTarea({
   const [lugar, setLugar] = useState(inicial.lugar);
   const [indicacionesAdmin, setIndicacionesAdmin] = useState("");
   const [vence, setVence] = useState(inicial.vence);
-  const [yaPaso, setYaPaso] = useState(() => esPasado(inicial.vence));
+  const [yaPaso, setYaPaso] = useState(yaPasoInicial);
   const [pasos, setPasos] = useState<PasoUI[]>(() =>
-    (inicial.pasos.length > 0 ? inicial.pasos : [{ texto: "" }]).map((p) => ({ ...p, clave: nuevaClave() })),
+    (inicial.pasos.length > 0 ? inicial.pasos : [{ texto: "" }]).map((p, i) => ({ ...p, clave: `inicial-${i}` })),
   );
   const [seleccion, setSeleccion] = useState<Set<string>>(new Set(inicial.responsables));
   const [filtro, setFiltro] = useState("");

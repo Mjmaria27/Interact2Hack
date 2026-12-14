@@ -8,6 +8,8 @@ import { Encabezado } from "@/components/ui/Encabezado";
 import { iniciarSesion } from "./actions";
 
 const MENSAJES: Record<string, string> = {
+  formato: "Revisa el formato del correo y completa la contraseña.",
+  servicio: "No se pudo completar el inicio de sesión. Inténtalo de nuevo más tarde.",
   credenciales: "Correo o contraseña incorrectos.",
   cuenta: "Su cuenta no está habilitada. Consulte con un administrador.",
 };
