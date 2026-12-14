@@ -126,10 +126,11 @@ try {
   await hasta(() => texto("Cambios sin guardar"), "El cambio no quedó en el borrador.");
   await clic("Guardar avance");
   await hasta(() => evaluar("spec08.solicitudes.length === 1"), "No se envió la solicitud de guardado.");
-  assert.equal(await texto("Avance guardado."), false);
+  assert.equal(await texto("Avance guardado"), false);
   await evaluar("spec08.responder({estado:'conflicto'})");
   await hasta(() => texto("La tarea cambió."), "No se anunció el conflicto.");
   assert.equal(await texto("¡Tarea completada!"), false);
+  assert.equal(await evaluar("document.querySelectorAll('.i2h-exito').length"), 0);
   assert.equal(await texto("Cambios sin guardar"), true);
   await evaluar(`spec08.cambiarLectura({estado:"consultada",base:{...spec08.base,observaciones:"Comentario de otro responsable"}})`);
   await clic("Consultar progreso guardado");
@@ -145,9 +146,18 @@ try {
   });
   await evaluar(`spec08.guardados = [spec08.base.pasos[0], {...spec08.base.pasos[1], marcadoEn:spec08.marcadoEn, marcadoPor:'Ana', marcaPropia:true}];
     spec08.responder({estado:'guardada',progreso:{tareaId:spec08.tareaId,pasos:spec08.guardados,observaciones:'Comentario local',iniciadaEn:spec08.marcadoEn}})`);
-  await hasta(() => texto("Avance guardado."), "No se anunció el guardado confirmado.");
+  await hasta(() => texto("Avance guardado"), "No se anunció el guardado confirmado.");
   assert.equal(await texto("Cambios sin guardar"), false);
   assert.equal(await texto("Marcado por Ana"), true);
+  assert.equal(await evaluar("document.querySelectorAll('.i2h-exito[role=status]').length"), 1);
+  assert.equal(await evaluar("document.querySelectorAll('.i2h-confeti').length"), 0);
+  for (const ancho of [320, 360, 390, 768, 1440]) {
+    await redimensionar(ancho);
+    assert.equal(await sinDesborde(), true);
+    assert.equal(await evaluar(`document.querySelector('.i2h-exito').getBoundingClientRect().bottom <= ${boton("Confirmar tarea")}.getBoundingClientRect().top`), true);
+  }
+  await hasta(() => evaluar("!document.querySelector('.i2h-exito')"), "El aviso de avance no desapareció.");
+  assert.equal(await evaluar("spec08.destinos.length"), 0);
 
   await redimensionar(360);
   assert.equal(await sinDesborde(), true);

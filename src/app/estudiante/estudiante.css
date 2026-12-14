@@ -426,35 +426,7 @@
   }
 }
 
-.estudiante .celebracion {
-  position: fixed;
-  inset: auto 16px max(16px, env(safe-area-inset-bottom)) auto;
-  z-index: 30;
-  max-width: calc(100vw - 32px);
-  padding: 14px 18px;
-  pointer-events: none;
-  background: #231435;
-  color: #f5f3f8;
-  border: 1px solid #a46cfb;
-  border-left: 4px solid #5cf000;
-  border-radius: 12px;
-  box-shadow: 0 8px 28px #0006;
-  font-weight: 600;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .estudiante .celebracion {
-    animation: celebrar 3s ease-out both;
-  }
-  @keyframes celebrar {
-    0%,
-    100% {
-      opacity: 0;
-      transform: translateY(8px);
-    }
-    8%,
-    92% {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
+.estudiante .acciones-pasos {
+  scroll-margin-block: 84px 20px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }

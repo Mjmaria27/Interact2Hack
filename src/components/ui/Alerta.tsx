@@ -30,11 +30,4 @@ export function Alerta({
   );
 }
 
-/** Aviso breve de éxito (lima). Mostrarlo SOLO cuando la operación terminó correctamente (R43, D-23). */
-export function AvisoExito({ children }: { children: ReactNode }) {
-  return (
-    <p className="i2h-exito" role="status">
-      {children}
-    </p>
-  );
-}
+export { AvisoExito } from "./AvisoExito";

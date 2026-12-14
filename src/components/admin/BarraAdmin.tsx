@@ -1,3 +1,4 @@
+import { PerfilAdmin } from "./ContextoAdmin";
 import Link from "next/link";
 import { Marca } from "@/components/ui/Marca";
 import { cerrarSesion } from "@/app/login/actions";
@@ -7,7 +8,7 @@ const secciones = [
   ["todas", "/admin?vista=todas", "☷", "Todas las tareas"],
   ["estudiantes", "/admin?vista=estudiantes", "♙", "Estudiantes"],
 ];
-export function BarraAdmin({ activo, nombre }: { activo: string; nombre?: string }) {
+export function BarraAdmin({ activo }: { activo: string }) {
   return (
     <aside>
       <Marca />
@@ -19,7 +20,7 @@ export function BarraAdmin({ activo, nombre }: { activo: string; nombre?: string
         ))}
       </nav>
       <div className="profile">
-        <Link href="/cuenta">{nombre || "Mi cuenta"}</Link>
+        <PerfilAdmin />
         <small>Administrador</small>
       </div>
       <form action={cerrarSesion}>

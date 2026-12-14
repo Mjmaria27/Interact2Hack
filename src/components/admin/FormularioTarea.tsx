@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { useAvisoPendiente } from "./ContextoAdmin";
 import { UbicacionHorario } from "./UbicacionHorario";
 import { useRouter } from "next/navigation";
 import type { abrirEdicionAccion, EstadoFormulario, renovarEdicionAccion } from "@/app/admin/tareas/actions";
@@ -69,7 +70,15 @@ export function FormularioTarea({
   };
 }) {
   const router = useRouter();
-  const [estado, enviar, pendiente] = useActionState(accion, {} as EstadoFormulario);
+  const avisoRef = useAvisoPendiente();
+  const [estado, enviar, pendiente] = useActionState(async (previo: EstadoFormulario, fd: FormData) => {
+    const resultado = await accion(previo, fd);
+    if (resultado.destino) {
+      if (avisoRef) avisoRef.current = { destino: resultado.destino };
+      router.push(resultado.destino);
+    }
+    return resultado;
+  }, {});
   const [descripcion, setDescripcion] = useState(inicial.descripcion);
   const [lugar, setLugar] = useState(inicial.lugar);
   const [indicacionesAdmin, setIndicacionesAdmin] = useState("");
